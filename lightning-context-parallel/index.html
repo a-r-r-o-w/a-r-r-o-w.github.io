@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lightning Context Parallel</title>
+<script>try{if(localStorage.getItem('lcp-theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<meta name="description" content="Fused multi-GPU context parallelism inside FlashAttention-4 on Blackwell across Ulysses, K/V all-gather, pass-Q, and unified algorithms.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Lightning Context Parallel">
+<meta property="og:description" content="Fused multi-GPU context parallelism inside FlashAttention-4 on Blackwell. 1.39x kernel geomean speedup on 8x B200.">
+<meta property="og:image" content="https://a-r-r-o-w.github.io/lightning-context-parallel/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Lightning Context Parallel">
+<meta name="twitter:description" content="Fused multi-GPU context parallelism inside FlashAttention-4 on Blackwell. 1.39x kernel geomean speedup on 8x B200.">
+<meta name="twitter:image" content="https://a-r-r-o-w.github.io/lightning-context-parallel/assets/og.png">
+<link rel="stylesheet" href="css/theme.css?v=1794611081">
+<link rel="stylesheet" href="css/layout.css?v=1794611081">
+<link rel="stylesheet" href="css/player.css?v=1794611081">
+<link rel="stylesheet" href="css/figures.css?v=1794611081">
+<link rel="stylesheet" href="css/bibtex.css?v=1794611081">
+</head>
+<body id="top">
+
+<nav class="top" aria-label="Sections">
+  <span class="nav">
+    <a href="#abstract" aria-current="true">Abstract</a>
+    <a href="#overview">Overview</a>
+    <a href="#explainer">Explainer</a>
+    <a href="#layouts">Algorithms</a>
+    <a href="#results">Results</a>
+    <a href="#bibtex">BibTeX</a>
+  </span>
+  <button type="button" class="theme-btn" id="theme-toggle" aria-label="Toggle dark mode" title="Toggle theme">
+    <svg class="i-moon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M13.2 9.9A5.5 5.5 0 0 1 6.1 2.8a5.6 5.6 0 1 0 7.1 7.1Z"/></svg>
+    <svg class="i-sun" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="2.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" d="M8 1.6v1.5M8 12.9v1.5M1.6 8h1.5M12.9 8h1.5M3.5 3.5l1.1 1.1M11.4 11.4l1.1 1.1M12.5 3.5l-1.1 1.1M4.6 11.4l-1.1 1.1"/></svg>
+  </button>
+</nav>
+
+<header class="hero">
+  <div class="intro-copy">
+    <h1>Lightning Context Parallel</h1>
+    <p class="authors">
+      <a class="author-link" href="https://a-r-r-o-w.github.io/" target="_blank" rel="noopener" data-preview="assets/authors/aryan.jpg" data-host="a-r-r-o-w.github.io">Aryan V S</a>,
+      <a class="author-link" href="https://guandehe.github.io/" target="_blank" rel="noopener" data-preview="assets/authors/guande.jpg" data-host="guandehe.github.io">Guande He</a>,
+      <a class="author-link" href="https://gutianpei.com/" target="_blank" rel="noopener" data-preview="assets/authors/tianpei.jpg" data-host="gutianpei.com">Tianpei Gu</a>,
+      <a class="author-link" href="https://nanliu.io/" target="_blank" rel="noopener" data-preview="assets/authors/nan.jpg" data-host="nanliu.io">Nan Liu</a>,
+      <a class="author-link" href="https://crockwell.github.io/" target="_blank" rel="noopener" data-preview="assets/authors/chris.jpg" data-host="crockwell.github.io">Chris Rockwell</a>,
+      <a class="author-link" href="https://yankeesong.github.io/" target="_blank" rel="noopener" data-preview="assets/authors/yanke.jpg" data-host="yankeesong.github.io">Yanke Song</a>,
+      <a class="author-link" href="https://www.xunhuang.me/" target="_blank" rel="noopener" data-preview="assets/authors/xun.jpg" data-host="xunhuang.me">Xun Huang</a>
+    </p>
+    <p class="affil">Roblox</p>
+    <p class="hero-links">
+      <!-- update href once arXiv ID is assigned -->
+      <a class="primary" href="https://arxiv.org" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" d="M3.5 1.75h6l3 3v9.5a.75.75 0 0 1-.75.75h-8.25a.75.75 0 0 1-.75-.75V2.5a.75.75 0 0 1 .75-.75Z"/><path fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" d="M9.5 1.75v3h3M5.5 8h5M5.5 10.75h5"/></svg><span>arXiv</span></a>
+      <a href="https://github.com/Roblox/lightning-context-parallel" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 1.2a6.8 6.8 0 0 0-2.15 13.25c.34.06.46-.15.46-.33v-1.16c-1.88.41-2.28-.91-2.28-.91-.31-.78-.75-.99-.75-.99-.62-.42.05-.41.05-.41.68.05 1.04.7 1.04.7.61 1.04 1.59.74 1.98.57.06-.44.24-.74.43-.91-1.5-.17-3.08-.75-3.08-3.34 0-.74.26-1.34.7-1.81-.07-.17-.3-.86.07-1.79 0 0 .57-.18 1.87.69a6.5 6.5 0 0 1 3.4 0c1.3-.87 1.87-.69 1.87-.69.37.93.14 1.62.07 1.79.43.47.7 1.07.7 1.81 0 2.6-1.58 3.17-3.09 3.33.24.21.46.63.46 1.27v1.88c0 .18.12.4.47.33A6.8 6.8 0 0 0 8 1.2Z"/></svg><span>Code</span></a>
+    </p>
+  </div>
+</header>
+
+<main>
+
+<section id="abstract" class="sec">
+  <div class="text">
+    <h2>Abstract</h2>
+    <p>Context parallelism (CP) scales attention to long sequences by sharding the sequence across GPUs and exchanging queries, keys, values, or partial outputs between them. Existing implementations keep the attention kernel unchanged and exchange data through separate collectives and layout copies, which leaves the kernel waiting on transfers or competing with collectives for streaming multiprocessors when overlapped on another stream.</p>
+    <p>We present Lightning Context Parallel (LCP), which fuses this communication into a single FlashAttention-4 kernel supporting Ulysses, K/V all-gather, pass-Q, and unified CP algorithms. In each thread block, a warp unused by FlashAttention-4 copies Q, K, and V over NVLink into peer GPUs in the layout attention expects, while the compute warps attend to blocks as they arrive. In algorithms where a GPU computes attention for another GPU's tokens, the kernel writes finished output tiles back to that peer's memory and merges partial outputs in-kernel. This eliminates separate collectives and intermediate layout copies while keeping all streaming multiprocessors dedicated to attention.</p>
+    <p>Across bidirectional, streaming, causal prefill, and chunked prefill workloads on 2, 4, and 8 NVIDIA B200 GPUs, LCP achieves 1.12&times;, 1.23&times;, and 1.39&times; geometric-mean kernel speedups over the fastest of 13 open-source CP libraries. In vLLM-Omni, SGLang, and FastFrames, LCP reduces transformer forward-pass latency by up to 15% on bidirectional video, 28% on streaming video, 35% on image diffusion, and 4&ndash;17% on LLM prefill.</p>
+  </div>
+</section>
+
+<section id="overview" class="sec">
+  <div class="sec-head">
+    <h2>Overview</h2>
+  </div>
+  <figure class="player is-compact" id="overview-player" aria-label="Overview video">
+    <div class="screen">
+      <div class="stage" tabindex="0" aria-label="Overview video. Press Space to play or pause, Left and Right to seek.">
+        <video muted playsinline preload="metadata" poster="video/overview_poster.jpg?v=1794611082">
+          <source src="video/overview.mp4?v=1794611082" type="video/mp4">
+        </video>
+      </div>
+      <div class="controls">
+        <button type="button" class="pp" aria-label="Play" aria-pressed="false"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path class="i-play" d="M5.5 3.2v9.6L13 8z"/><path class="i-pause" d="M4.5 3.2h2.6v9.6H4.5zM8.9 3.2h2.6v9.6H8.9z"/></svg></button>
+        <div class="scrub">
+          <input type="range" min="0" max="1000" step="1" value="0" aria-label="Seek overview video">
+          <div class="ticks" aria-hidden="true"></div>
+        </div>
+        <span class="time">0:00 / 0:45</span>
+        <a class="dl" href="video/overview.mp4?v=1794611082" download="lcp-overview.mp4" aria-label="Download overview video"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 2.5v7.5m0 0-3-3m3 3 3-3M3 12.5h10"/></svg><span>Download</span></a>
+      </div>
+    </div>
+  </figure>
+</section>
+
+<section id="explainer" class="sec">
+  <div class="sec-head">
+    <h2>How context parallelism works</h2>
+  </div>
+
+  <figure class="player" id="player" aria-label="Explainer video">
+    <nav class="rail" aria-label="Chapters"></nav>
+    <div class="screen">
+      <div class="stage" tabindex="0" role="img" aria-label="Animation. Press Space to play or pause, Left and Right to seek.">
+        <canvas></canvas>
+      </div>
+      <div class="controls">
+        <button type="button" class="pp" aria-label="Play" aria-pressed="false"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path class="i-play" d="M5.5 3.2v9.6L13 8z"/><path class="i-pause" d="M4.5 3.2h2.6v9.6H4.5zM8.9 3.2h2.6v9.6H8.9z"/></svg></button>
+        <div class="scrub">
+          <input type="range" min="0" max="1000" step="1" value="0" aria-label="Seek">
+          <div class="ticks" aria-hidden="true"></div>
+        </div>
+        <span class="time">0:00 / 0:00</span>
+        <button type="button" class="pp snd" aria-label="Turn sound off" aria-pressed="true"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M2.5 6h2.6L8.6 3v10L5.1 10H2.5z"/><path class="i-pause" d="M10.4 5.4a3.6 3.6 0 0 1 0 5.2l-.9-.9a2.3 2.3 0 0 0 0-3.4zM12.2 3.6a6.1 6.1 0 0 1 0 8.8l-.9-.9a4.8 4.8 0 0 0 0-7z"/><path class="i-play" d="M10.2 6.1l.8-.8 1.7 1.7 1.7-1.7.8.8L13.5 7.8l1.7 1.7-.8.8-1.7-1.7-1.7 1.7-.8-.8 1.7-1.7z"/></svg><span class="lbl">Sound on</span></button>
+        <a class="dl" href="https://github.com/a-r-r-o-w/a-r-r-o-w.github.io/releases/download/lcp-assets/lcp_explainer.mp4" download="lcp-explainer.mp4" aria-label="Download full explainer video"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 2.5v7.5m0 0-3-3m3 3 3-3M3 12.5h10"/></svg><span>Download</span></a>
+        <audio class="narration" src="video/voice/narration.m4a?v=1794611081" preload="auto"></audio>
+      </div>
+      <p class="cap"></p>
+    </div>
+  </figure>
+</section>
+
+<section id="layouts" class="sec">
+  <div class="sec-head">
+    <h2>Supported algorithms</h2>
+    <p class="lead">Select an algorithm to view its runnable <code>FcpAttention</code> example.</p>
+  </div>
+  <div class="table-wrap">
+    <table class="spec-table is-interactive" id="layout-table">
+      <thead>
+        <tr>
+          <th>Algorithm</th>
+          <th>Arguments</th>
+          <th>NVLink traffic</th>
+          <th>Typical workload</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr data-layout="ulysses" tabindex="0" aria-selected="true">
+          <td>Ulysses</td>
+          <td><code>default</code></td>
+          <td>Q, K, V by head; O written back</td>
+          <td>Bidirectional video, image diffusion</td>
+        </tr>
+        <tr data-layout="allgather" tabindex="0" aria-selected="false">
+          <td>K/V all-gather</td>
+          <td><code>all_kv=True</code></td>
+          <td>K, V to all peers; Q and O local</td>
+          <td>GQA causal prefill (with <code>zigzag=True</code>)</td>
+        </tr>
+        <tr data-layout="ulysses_ag" tabindex="0" aria-selected="false">
+          <td>Ulysses + K/V all-gather</td>
+          <td><code>hybrid_u=u</code></td>
+          <td>Ulysses in <code>u</code>-GPU groups; K/V all-gather across</td>
+          <td>GQA causal prefill at larger GPU counts</td>
+        </tr>
+        <tr data-layout="passq" tabindex="0" aria-selected="false">
+          <td>Pass-Q</td>
+          <td><code>own_kv=False, passq=True</code></td>
+          <td>Q to peers; partial O written back and merged</td>
+          <td>Streaming video, chunked prefill</td>
+        </tr>
+        <tr data-layout="ulysses_passq" tabindex="0" aria-selected="false">
+          <td>Ulysses + Pass-Q</td>
+          <td><code>own_kv=False, passq=True, passq_u=u</code></td>
+          <td>Ulysses in <code>u</code>-GPU groups; pass-Q across</td>
+          <td>High-head bidirectional &amp; streaming at 8+ GPUs</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="codebox layout-code" id="layout-code">
+    <div class="codebox-bar">
+      <span id="layout-code-title">Ulysses</span>
+      <button type="button" class="copy-sm" id="copy-layout" aria-label="Copy example">Copy</button>
+    </div>
+    <div class="layout-detail">
+      <div class="layout-viz" id="layout-viz" aria-label="Layout topology diagram"></div>
+      <pre><code id="layout-code-body"></code></pre>
+    </div>
+  </div>
+
+  <details class="fw-drop">
+    <summary>Framework integrations (diffusers, SGLang, vLLM-Omni, FastFrames)</summary>
+    <div class="fw-tabs" role="tablist" aria-label="Framework examples">
+      <button type="button" class="fw-tab" data-fw="diffusers" aria-selected="true">diffusers &middot; Wan2.1</button>
+      <button type="button" class="fw-tab" data-fw="sglang" aria-selected="false">SGLang &middot; Qwen3-30B-A3B</button>
+      <button type="button" class="fw-tab" data-fw="vllm" aria-selected="false">vLLM-Omni &middot; LingBot-World</button>
+      <button type="button" class="fw-tab" data-fw="fastframes" aria-selected="false">FastFrames &middot; Wan2.1</button>
+      <span class="fw-actions">
+        <a class="fw-src" id="fw-src-link" href="https://github.com/Roblox/lightning-context-parallel/blob/main/examples/wan_diffusers.py" target="_blank" rel="noopener">examples/wan_diffusers.py</a>
+        <button type="button" class="copy-sm" id="copy-fw" aria-label="Copy framework example">Copy</button>
+      </span>
+    </div>
+    <pre><code id="fw-code-body"></code></pre>
+  </details>
+</section>
+
+<section id="results" class="sec">
+  <div class="sec-head">
+    <h2>Results</h2>
+    <p class="lead">Kernel benchmarks run on 2, 4, and 8 B200 GPUs (1350 MHz locked clocks) against 13 open-source CP libraries; end-to-end benchmarks use unlocked clocks.</p>
+  </div>
+
+  <figure class="fig">
+    <figcaption>8-GPU kernel speedup and winning LCP variant across 561 shapes (head dim 128). &ldquo;32/8&rdquo; denotes 32 query heads and 8 K/V heads.</figcaption>
+    <div id="fig-modemap"></div>
+  </figure>
+
+  <figure class="fig">
+    <figcaption>End-to-end transformer forward-pass latency reduction, 1&nbsp;&minus;&nbsp;<i>T</i><sub>LCP</sub>&nbsp;/&nbsp;<i>T</i><sub>native</sub>, in SGLang, vLLM-Omni, diffusers, and FastFrames. Negative values mean LCP is slower.</figcaption>
+    <div id="fig-e2e"></div>
+  </figure>
+
+  <figure class="fig">
+    <figcaption>(a)&ndash;(d) Speedup over 1-GPU FA4. (e)&ndash;(p) 8-GPU parallel efficiency against 13 baseline libraries and a compute-only FA4 upper bound without communication (dashed).</figcaption>
+    <div id="fig-eff"></div>
+  </figure>
+</section>
+
+<section id="bibtex" class="sec">
+  <div class="sec-head">
+    <h2>BibTeX</h2>
+  </div>
+  <div class="bibbox">
+    <button type="button" class="copy" id="copy-bib" aria-label="Copy BibTeX">Copy</button>
+    <pre class="bib" id="bib-text">@misc{lcp2026,
+  title  = {Lightning Context Parallel},
+  author = {{V S}, Aryan and He, Guande and Gu, Tianpei and Liu, Nan and Rockwell, Chris and Song, Yanke and Huang, Xun},
+  year   = {2026},
+  url    = {https://github.com/Roblox/lightning-context-parallel}
+}</pre>
+  </div>
+</section>
+
+<nav class="pager" aria-label="Page navigation">
+  <a href="#top">Back to top<svg class="arrow up" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a>
+</nav>
+
+</main>
+
+<script src="video/core.js?v=1794611081"></script>
+<script src="video/vendor/three.min.js?v=1794611081"></script>
+<script src="video/3d/narration.js?v=1794611081"></script>
+<script src="video/3d/tensor.js?v=1794611081"></script>
+<script src="video/3d/ulysses.js?v=1794611081"></script>
+<script src="video/3d/ring.js?v=1794611081"></script>
+<script src="video/3d/zigzag.js?v=1794611081"></script>
+<script src="video/3d/allgather.js?v=1794611081"></script>
+<script src="video/3d/passq.js?v=1794611081"></script>
+<script src="video/3d/usp.js?v=1794611081"></script>
+<script src="video/3d/attn2d.js?v=1794611081"></script>
+<script src="video/3d/fcp.js?v=1794611081"></script>
+<script src="video/3d/lcp_ag.js?v=1794611081"></script>
+<script src="video/3d/lcp_passq.js?v=1794611081"></script>
+<script src="video/3d/lcp_hybrid.js?v=1794611081"></script>
+<script src="video/3d/ceuly.js?v=1794611081"></script>
+<script src="video/3d/pkuly.js?v=1794611081"></script>
+<script src="video/3d/render.js?v=1794611081"></script>
+<script src="js/player.js?v=1794611081"></script>
+<script src="figures/data.js?v=1794611081"></script>
+<script src="js/figures.js?v=1794611081"></script>
+<script src="js/page.js?v=1794611081"></script>
+</body>
+</html>

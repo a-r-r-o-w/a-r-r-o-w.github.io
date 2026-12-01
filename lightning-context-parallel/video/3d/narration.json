@@ -1,0 +1,292 @@
+{
+ "deepspeed-ulysses": [
+  {
+   "bullet": "S tokens, H heads, N GPUs",
+   "say": "When a sequence is too long for one GPU, we split its tokens across N GPUs, four in this view. Every token has a query, a key, and a value for each attention head, so each GPU starts out holding its own slice of tokens across all of the heads."
+  },
+  {
+   "bullet": "Every token attends to every token",
+   "say": "In full attention, a query on one GPU needs to look at keys and values from the entire sequence, including tokens that live on the other GPUs."
+  },
+  {
+   "bullet": "Ulysses: split by head instead",
+   "say": "DeepSpeed-Ulysses uses a simple fact about multi-head attention: different heads never interact. If we reshuffle the tensors so each GPU holds the whole sequence for just its own share of the heads, every GPU can run attention completely on its own."
+  },
+  {
+   "bullet": "Pack and all-to-all for Q, K, and V",
+   "say": "To switch from splitting by token to splitting by head, each GPU copies its rows into send buffers sorted by destination and runs an all-to-all swap with every other GPU. That copy and swap happens three times, once for queries, once for keys, and once for values."
+  },
+  {
+   "bullet": "FlashAttention, then outputs go back",
+   "say": "With all tokens for its heads in local memory, each GPU runs FlashAttention. Because the outputs come out split by head, one more all-to-all and copy sends them back to whichever GPU owns those tokens."
+  },
+  {
+   "bullet": "Attention waits for the data",
+   "say": "On the timeline, notice the empty gap at the start and end. Attention cannot begin until all three exchanges finish, and the return exchange cannot start until attention is done."
+  },
+  {
+   "bullet": "Copy engines",
+   "say": "One improvement moves those transfers onto the GPU's copy engines, freeing the compute units during communication and placing transfers on their own row of the timeline."
+  },
+  {
+   "bullet": "ParallelKittens",
+   "say": "ParallelKittens goes further by writing each slice directly into its destination on the peer GPU, removing the extra pack and unpack copies. Even so, attention still waits for the full exchange to finish before it can start."
+  }
+ ],
+ "ring": [
+  {
+   "bullet": "Queries stay, keys and values move",
+   "say": "Ring attention takes a different approach. Instead of trading heads, each GPU keeps its own queries where they are and passes its block of keys and values to the next GPU around a ring."
+  },
+  {
+   "bullet": "Step 1: local attention and transfer",
+   "say": "In the first step, each GPU runs attention on its own local keys and values while sending a copy of them to its neighbor. Because those keys are only part of the sequence, this produces a partial output that will need to be combined with the rest later."
+  },
+  {
+   "bullet": "Passing blocks around the ring",
+   "say": "When the next block arrives, each GPU runs attention on it, passes it along again, and folds the new lighter partial output down into its running answer."
+  },
+  {
+   "bullet": "Outputs stay in place",
+   "say": "Once the blocks finish a full loop around the ring, every query has seen every key and value, and each GPU already holds the finished output for its own tokens."
+  },
+  {
+   "bullet": "Transfers overlap with attention",
+   "say": "On the timeline, the attention steps run one after another while the transfers happen underneath them."
+  },
+  {
+   "bullet": "Transfers slow down attention",
+   "say": "Compare that with attention running alone at the bottom. Sending data shares the GPU's compute units with attention, so every overlapped step runs noticeably slower."
+  }
+ ],
+ "zigzag": [
+  {
+   "bullet": "Causal masking",
+   "say": "Turn on causal masking, where each token only attends to earlier tokens, and standard ring attention becomes unbalanced. Look at the triangle on the left: the first GPU has very little work, while the last GPU has to attend to everything."
+  },
+  {
+   "bullet": "Zigzag split",
+   "say": "Zigzag ring fixes that by cutting the sequence into twice as many chunks as there are GPUs. Each GPU gets one chunk from the front paired with the matching chunk from the back, giving every GPU the exact same area of the triangle."
+  },
+  {
+   "bullet": "First step",
+   "say": "From there, the ring schedule works the same way. In step one, each GPU runs causal attention on its two local chunks while sending its keys and values along the ring."
+  },
+  {
+   "bullet": "Half a block per step",
+   "say": "As remote blocks arrive, a block from an earlier GPU is only needed on its front half, while a block from a later GPU only attends to the local back half. Either way, every GPU computes half a block at every step."
+  },
+  {
+   "bullet": "Merge",
+   "say": "Each partial output is folded into the running answer just like in standard ring attention."
+  },
+  {
+   "bullet": "Balanced timeline",
+   "say": "Because every GPU does the same amount of work at every step, all four finish at the same time."
+  }
+ ],
+ "allgather": [
+  {
+   "bullet": "Gathering all keys and values",
+   "say": "Keys and values all-gather is the most direct option. Each GPU keeps its own queries in place and simply gathers the keys and values from every other GPU before running attention."
+  },
+  {
+   "bullet": "Two all-gather calls",
+   "say": "First, an all-gather brings every GPU's keys onto every rank. Then a second all-gather does the same for the values."
+  },
+  {
+   "bullet": "Copying into sequence order",
+   "say": "The gathered blocks arrive grouped by which GPU sent them, so two copy kernels reorder the keys and values into sequence order."
+  },
+  {
+   "bullet": "Attention in one pass",
+   "say": "With the full keys and values in local memory, attention runs in a single pass with no partial outputs to merge afterward."
+  },
+  {
+   "bullet": "Full keys and values everywhere",
+   "say": "The cost is memory: every GPU has to hold a full copy of all keys and values across the sequence."
+  },
+  {
+   "bullet": "Communication is not hidden",
+   "say": "And on the timeline, both all-gathers and both copies finish before attention begins, leaving the GPU waiting up front."
+  }
+ ],
+ "passq": [
+  {
+   "bullet": "Queries travel, keys and values stay",
+   "say": "Ring attention passes keys and values around the ring. Pass-Q flips that around: each GPU leaves its keys and values where they are and passes its queries instead, which moves much less data whenever the queries are shorter than the keys and values."
+  },
+  {
+   "bullet": "Own queries first",
+   "say": "In the first step, each GPU runs its own queries against its local keys and values while sending those queries on to the next GPU."
+  },
+  {
+   "bullet": "Visiting queries",
+   "say": "At each step, a GPU runs the visiting queries against its local keys and values and passes them along. Each partial output stays on whichever GPU happened to compute it."
+  },
+  {
+   "bullet": "Partial answers go home",
+   "say": "After a full loop, every query has attended to all keys and values, but its partial outputs are scattered across the GPUs. An all-to-all sends each partial output back to the GPU that owns those queries."
+  },
+  {
+   "bullet": "Merge",
+   "say": "Once the partial outputs are back on their home GPU, a merge kernel folds them together into the final output."
+  },
+  {
+   "bullet": "The timeline",
+   "say": "On the timeline, the first three attention steps run slower while queries are being sent. The final step has nothing left to send and finishes faster, followed by the return all-to-all and merge."
+  }
+ ],
+ "usp": [
+  {
+   "bullet": "Groups and a ring",
+   "say": "Unified Sequence Parallelism, or USP, combines Ulysses and ring attention on a two-dimensional grid. It splits the GPUs into smaller Ulysses groups, pairs here, and runs a ring across those groups."
+  },
+  {
+   "bullet": "Trade inside each group",
+   "say": "First, the GPUs inside each pair run a Ulysses all-to-all by head, so each GPU holds half the heads for all tokens in its pair."
+  },
+  {
+   "bullet": "Ring step",
+   "say": "Next, each GPU pairs up with the rank in the other group that holds the same heads. It runs attention on its local keys and values while sending them across the ring."
+  },
+  {
+   "bullet": "Next step and merge",
+   "say": "When the other group's keys and values arrive, each GPU runs attention against them and merges the partial outputs."
+  },
+  {
+   "bullet": "Trade back",
+   "say": "One final all-to-all inside each pair sends the head-split outputs back to the GPUs that own those tokens."
+  },
+  {
+   "bullet": "Timeline",
+   "say": "On the timeline, each call begins and ends with a group Ulysses exchange, with a shorter overlapped ring running in between."
+  }
+ ],
+ "attn2d": [
+  {
+   "bullet": "A two-dimensional grid of GPUs",
+   "say": "Attention2D also organizes the GPUs into a two-dimensional grid of rows and columns. GPUs in the same row share queries, while GPUs in the same column share keys and values."
+  },
+  {
+   "bullet": "Gather the queries",
+   "say": "First, each GPU gathers queries from the other ranks in its row, so every GPU in a row ends up with the same query block."
+  },
+  {
+   "bullet": "Gather keys and values",
+   "say": "Next, each GPU gathers keys and values along its column, sending them together in one transfer and unpacking them afterward."
+  },
+  {
+   "bullet": "One attention per GPU",
+   "say": "With both slices in local memory, each GPU runs one attention pass over its row's queries and its column's keys and values, producing a partial output for every query in the row."
+  },
+  {
+   "bullet": "Exchange and merge",
+   "say": "Because each rank only saw one column of keys and values, GPUs in the same row swap their partial outputs and merge them into the final result."
+  },
+  {
+   "bullet": "Timeline",
+   "say": "On the timeline, each phase waits for the one before it: the gathers finish first, attention runs next, and the output swap and merge finish last."
+  }
+ ],
+ "fused-ulysses": [
+  {
+   "bullet": "Moving communication inside attention",
+   "say": "Every method so far runs communication as separate steps around attention. Lightning Context Parallel moves NVLink communication directly inside FlashAttention-4 itself. Let's start with the Ulysses layout."
+  },
+  {
+   "bullet": "One idle warp per thread block",
+   "say": "Look inside a single FlashAttention-4 thread block. It launches sixteen warps: fifteen handle softmax, correction, matrix multiplies, loads, and outputs, while the sixteenth warp has no work. LCP uses that spare warp to move data between GPUs."
+  },
+  {
+   "bullet": "First, this GPU's own tokens",
+   "say": "First, the spare warp places this GPU's own local tokens into position. Because those tokens are already in local memory, the other warps can start computing attention right away."
+  },
+  {
+   "bullet": "Then, straight into peer GPU memory",
+   "say": "While attention is already running, the spare warp writes this GPU's queries, keys, and values straight into the destination memory on each peer GPU, so there is no need to pack or unpack buffers."
+  },
+  {
+   "bullet": "Compute starts as soon as a slice lands",
+   "say": "On the receiving GPU, nothing waits for a global barrier across all ranks. The moment a peer's slice arrives, the compute warps pick it up and keep going."
+  },
+  {
+   "bullet": "The remaining peers and heads",
+   "say": "That same pipeline continues across the remaining peers and heads, streaming incoming slices in while earlier tiles are still running."
+  },
+  {
+   "bullet": "Outputs go straight to their owner",
+   "say": "As each output tile finishes, it is written directly into the memory of the GPU that owns those tokens, skipping the trailing all-to-all."
+  },
+  {
+   "bullet": "Data moves while attention runs",
+   "say": "Comparing the two timelines, LCP hides NVLink transfers inside attention itself instead of stalling before and after."
+  }
+ ],
+ "lcp-allgather": [
+  {
+   "bullet": "Queries stay local, keys and values stream in",
+   "say": "The same fused kernel is not limited to Ulysses. When a model has fewer key and value heads than GPUs, LCP switches to a fused keys-and-values all-gather where every GPU keeps its own queries in place."
+  },
+  {
+   "bullet": "Local keys and values first",
+   "say": "Each GPU starts computing attention on its own local keys and values immediately, while the spare warp writes those keys and values directly into every peer GPU's memory."
+  },
+  {
+   "bullet": "No layout copies, no global barrier",
+   "say": "Peer keys and values land directly in sequence order, so there are no separate all-gathers or copy kernels. Each GPU computes on every peer's block as soon as it arrives."
+  },
+  {
+   "bullet": "Outputs finish in place",
+   "say": "Finished output tiles are written straight to local memory, with no return transfer or merge."
+  },
+  {
+   "bullet": "Timeline vs standard all-gather",
+   "say": "Instead of waiting behind two all-gathers and two copy kernels, LCP overlaps keys and values transfers directly with attention."
+  }
+ ],
+ "lcp-passq": [
+  {
+   "bullet": "Keys and values stay put, queries stream to peers",
+   "say": "When keys and values are much longer than the queries, LCP switches to a fused pass-Q layout that leaves keys and values in place and streams only the smaller queries over NVLink."
+  },
+  {
+   "bullet": "Local attention while queries are pushed",
+   "say": "Each GPU starts computing attention on its local queries right away, while the spare warp writes those queries directly into every peer GPU's memory."
+  },
+  {
+   "bullet": "Remote queries run against local keys and values",
+   "say": "As remote queries arrive, each GPU runs them against its local keys and values without waiting on a ring barrier and without slowing down attention with separate sends."
+  },
+  {
+   "bullet": "Partial outputs go straight home",
+   "say": "As each tile finishes, its partial output is written directly back to the GPU that owns those queries, followed by a fast merge."
+  },
+  {
+   "bullet": "Timeline vs standard pass-Q",
+   "say": "Fusing both the query sends and the partial-output returns into one kernel removes the slowdown during attention and eliminates the trailing all-to-all."
+  }
+ ],
+ "lcp-hybrid": [
+  {
+   "bullet": "Two-dimensional grid inside one kernel",
+   "say": "With more GPUs, it often helps to combine both dimensions. LCP runs a two-dimensional grid inside the same kernel: Ulysses inside smaller groups of GPUs, paired with pass-Q or keys-and-values all-gather across groups."
+  },
+  {
+   "bullet": "Ulysses inside each group",
+   "say": "Inside each group, the spare warp trades queries, keys, and values by head so each GPU handles its share of the heads for that group's tokens."
+  },
+  {
+   "bullet": "Pass-Q across groups in the same kernel",
+   "say": "In the same kernel, the spare warp also streams queries across to the matching GPU in the other groups while attention is already running locally."
+  },
+  {
+   "bullet": "Direct partial-output return and merge",
+   "say": "As local and cross-group tiles finish, their partial outputs are written straight back to the GPUs that own those tokens and merged into the final result."
+  },
+  {
+   "bullet": "Timeline vs USP",
+   "say": "Where USP chains together separate group all-to-alls, layout copies, and a ring, LCP Hybrid runs both dimensions of communication inside one fused kernel."
+  }
+ ]
+}

@@ -1,0 +1,109 @@
+/* Explainer player: dual-strip chapter selector (Prior methods -> LCP ours), canvas stage, play bar. */
+
+.player {
+  --w: min(1360px, calc(100vw - 2 * var(--gutter)), calc(100vw - 2 * var(--side-nav-room, 0px)));
+  display: grid; grid-template-columns: 1fr; gap: 14px;
+  width: var(--w); margin: var(--sp-3) 0 0 calc(50% - var(--w) / 2);
+}
+
+/* ---------- Dual chapter strips ---------- */
+.rail {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 12px 14px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--surface);
+}
+.rail-row { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 10px; }
+.rail-row + .rail-row { padding-top: 8px; border-top: 1px solid var(--line); }
+.rail-tag {
+  font: 500 10px/1.2 var(--mono); letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--faint); white-space: nowrap;
+}
+.rail-row.is-ours .rail-tag { color: var(--accent); }
+.rail-track {
+  display: flex; align-items: center; gap: 6px; overflow-x: auto;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 1px;
+}
+.rail-track::-webkit-scrollbar { display: none; }
+.rail a {
+  position: relative; display: inline-flex; align-items: baseline; gap: 6px;
+  padding: 6px 11px; white-space: nowrap; border-radius: 4px;
+  border: 1px solid transparent; background: transparent;
+  font: 400 13.5px/1.25 var(--sans); color: var(--muted); text-decoration: none;
+  transition: color 0.14s, background-color 0.14s, border-color 0.14s;
+}
+.rail a:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.rail a[aria-current] {
+  color: var(--ink); font-weight: 500;
+  background: var(--card-bg); border-color: var(--line);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.rail-row.is-ours a[aria-current] {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: color-mix(in srgb, var(--accent) 8%, var(--card-bg));
+}
+.rail a:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.rail a .dur { font: 400 11px/1 var(--mono); color: var(--faint); }
+.rail-row.is-ours a[aria-current] .dur { color: color-mix(in srgb, var(--accent) 75%, var(--faint)); }
+
+/* ---------- Stage ---------- */
+.screen { min-width: 0; }
+.stage {
+  position: relative; aspect-ratio: 16 / 9; border: 1px solid var(--line); border-radius: 6px;
+  overflow: hidden; cursor: pointer; background: var(--ground);
+}
+.stage canvas, .stage video { display: block; width: 100%; height: 100%; }
+.stage:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+.player.is-compact { --w: min(960px, calc(100vw - 2 * var(--gutter))); }
+
+/* ---------- Play bar ---------- */
+.controls { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.controls .pp {
+  position: relative; flex: none; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center;
+  padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--card-bg); color: var(--muted); cursor: pointer;
+}
+.controls .pp::after { content: ""; position: absolute; inset: -6px; }
+.controls .pp svg { display: block; fill: currentColor; }
+.controls .pp .i-pause, .controls .pp[aria-pressed="true"] .i-play { display: none; }
+.controls .pp[aria-pressed="true"] .i-pause { display: inline; }
+.controls .pp:hover { color: var(--ink); border-color: var(--muted); }
+.controls .pp:focus-visible, .controls input[type=range]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.scrub { position: relative; flex: 1; min-width: 0; }
+.scrub input[type=range] {
+  --p: 0%; display: block; width: 100%; height: 18px; margin: 0; padding: 0; cursor: pointer;
+  -webkit-appearance: none; appearance: none; border: 0; background:
+    linear-gradient(to right, var(--ink) var(--p), var(--line) var(--p)) center / 100% 2px no-repeat;
+}
+.scrub input[type=range]::-webkit-slider-runnable-track { height: 18px; background: transparent; }
+.scrub input[type=range]::-moz-range-track { height: 18px; background: transparent; }
+.scrub input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 11px; height: 11px; margin-top: 3.5px; border: 0; border-radius: 50%; background: var(--ink);
+}
+.scrub input[type=range]::-moz-range-thumb { width: 11px; height: 11px; border: 0; border-radius: 50%; background: var(--ink); }
+.ticks { position: absolute; inset: 0; pointer-events: none; }
+.ticks i { position: absolute; top: 4px; width: 2px; height: 10px; margin-left: -1px; background: var(--ground); }
+.controls .time { font: 400 12px/1 var(--mono); color: var(--faint); min-width: 84px; text-align: right; font-variant-numeric: tabular-nums; }
+.controls .pp.snd { width: auto; gap: 6px; padding: 0 11px 0 9px; border-radius: 16px; font: 400 12px/1 var(--mono); }
+.controls .dl {
+  flex: none; height: 32px; display: inline-flex; align-items: center; gap: 6px;
+  padding: 0 11px 0 9px; border: 1px solid var(--line); border-radius: 16px;
+  background: var(--card-bg); color: var(--muted); text-decoration: none;
+  font: 400 12px/1 var(--mono); cursor: pointer;
+}
+.controls .dl svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.controls .dl:hover { color: var(--ink); border-color: var(--muted); }
+.controls .dl:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* ---------- Caption ---------- */
+.cap { min-height: 3.2em; margin: 12px auto 0; max-width: 60em; text-align: center; font: 400 17px/1.55 var(--serif); color: var(--ink); }
+
+/* ---------- Mobile ---------- */
+@media (max-width: 720px) {
+  .rail { padding: 10px; gap: 8px; }
+  .rail-row { grid-template-columns: 1fr; gap: 5px; }
+  .rail a { padding: 7px 10px; font-size: 13px; }
+  .controls { flex-wrap: wrap; gap: 8px 10px; }
+  .controls .scrub { order: -1; flex-basis: 100%; }
+  .controls .time { margin-left: auto; }
+  .cap { font-size: 15px; line-height: 1.5; min-height: 3.6em; text-align: left; }
+}
