@@ -290,72 +290,89 @@
 
   function initNav() {
     var links = [].slice.call(document.querySelectorAll('.nav a[href^="#"]'));
-    if (!links.length || !('IntersectionObserver' in window)) return;
-    var byId = {};
-    links.forEach(function (a) { byId[a.getAttribute('href').slice(1)] = a; });
-    function mark(id) { links.forEach(function (a) { if (a === byId[id]) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); }
-    var io = new IntersectionObserver(function (es) {
-      es.forEach(function (e) { if (e.isIntersecting) mark(e.target.id); });
-    }, { rootMargin: '-30% 0px -60% 0px' });
-    Object.keys(byId).forEach(function (id) { var el = document.getElementById(id); if (el) io.observe(el); });
-    window.addEventListener('scroll', function () { if (window.scrollY < 120) mark('abstract'); }, { passive: true });
+    if (!links.length) return;
+    var items = links.map(function (a) {
+      var id = a.getAttribute('href').slice(1);
+      return { id: id, a: a, el: document.getElementById(id) };
+    }).filter(function (x) { return x.el; });
+    if (!items.length) return;
+    function mark(id) {
+      items.forEach(function (x) {
+        if (x.id === id) x.a.setAttribute('aria-current', 'true');
+        else x.a.removeAttribute('aria-current');
+      });
+    }
+    var ticking = false;
+    function update() {
+      ticking = false;
+      var doc = document.documentElement;
+      if (window.scrollY < 80) { mark(items[0].id); return; }
+      if (window.innerHeight + window.scrollY >= doc.scrollHeight - 24) {
+        mark(items[items.length - 1].id);
+        return;
+      }
+      var cutoff = window.innerHeight * 0.35;
+      var active = items[0].id;
+      for (var i = 0; i < items.length; i++) {
+        if (items[i].el.getBoundingClientRect().top <= cutoff) active = items[i].id;
+      }
+      mark(active);
+    }
+    function onScroll() {
+      if (!ticking) { ticking = true; requestAnimationFrame(update); }
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    items.forEach(function (x) { x.a.addEventListener('click', function () { mark(x.id); }); });
+    update();
   }
 
   function initAuthorPreviews() {
-    var links = [].slice.call(document.querySelectorAll('.author-link[data-preview]'));
-    if (!links.length) return;
+    var links = [].slice.call(document.querySelectorAll('.author-link[href]'));
+    if (!links.length || !window.matchMedia('(hover: hover)').matches) return;
     var card = document.createElement('div');
     card.className = 'author-preview';
     card.setAttribute('aria-hidden', 'true');
-    card.innerHTML = '<img alt=""><div class="ap-meta"><span class="ap-name"></span><span class="ap-host"></span></div>';
+    card.innerHTML = '<div class="ap-shot-wrap"></div><div class="ap-meta"><span class="ap-name"></span><span class="ap-host"></span></div>';
     document.body.appendChild(card);
-    var img = card.querySelector('img'), nameEl = card.querySelector('.ap-name'), hostEl = card.querySelector('.ap-host');
-    var activeToken = 0;
-    var previewCache = new Map();
+    var shotWrap = card.querySelector('.ap-shot-wrap'), nameEl = card.querySelector('.ap-name'), hostEl = card.querySelector('.ap-host');
+    var frameCache = new Map();
+    var hideTimer = null;
     function show(a) {
-      var token = ++activeToken;
-      var url = a.dataset.preview;
+      if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+      var url = a.href;
       nameEl.textContent = a.textContent;
       hostEl.textContent = a.dataset.host || '';
-      img.style.display = 'block';
-      var cached = previewCache.get(url);
-      if (cached && cached.complete && cached.naturalWidth > 0) {
-        img.src = url;
-        img.style.opacity = '1';
-      } else {
-        img.style.opacity = '0';
-        img.removeAttribute('src');
-        var loader = cached || new Image();
-        if (!cached) {
-          loader.src = url;
-          previewCache.set(url, loader);
-        }
-        var reveal = function () {
-          if (token !== activeToken) return;
-          if (loader.naturalWidth > 0) {
-            img.src = url;
-            img.style.opacity = '1';
-          } else {
-            img.style.display = 'none';
-          }
-        };
-        if (loader.complete) {
-          reveal();
-        } else {
-          loader.addEventListener('load', reveal, { once: true });
-          loader.addEventListener('error', function () {
-            if (token === activeToken) img.style.display = 'none';
-          }, { once: true });
-        }
+      var entry = frameCache.get(url);
+      if (!entry) {
+        var iframe = document.createElement('iframe');
+        iframe.className = 'ap-frame';
+        iframe.setAttribute('sandbox', 'allow-same-origin allow-scripts');
+        iframe.setAttribute('referrerpolicy', 'no-referrer');
+        iframe.setAttribute('tabindex', '-1');
+        iframe.setAttribute('aria-hidden', 'true');
+        iframe.style.opacity = '0';
+        entry = { iframe: iframe, loaded: false };
+        iframe.addEventListener('load', function () {
+          entry.loaded = true;
+          iframe.style.opacity = '1';
+        }, { once: true });
+        iframe.src = url;
+        shotWrap.appendChild(iframe);
+        frameCache.set(url, entry);
       }
+      frameCache.forEach(function (item, key) {
+        item.iframe.style.display = key === url ? 'block' : 'none';
+      });
+      entry.iframe.style.opacity = entry.loaded ? '1' : '0';
       var r = a.getBoundingClientRect();
-      var w = 272, left = Math.min(Math.max(12, r.left + r.width / 2 - w / 2), window.innerWidth - w - 12);
+      var w = 300, left = Math.min(Math.max(12, r.left + r.width / 2 - w / 2), window.innerWidth - w - 12);
       var top = r.bottom + 10;
       card.style.left = left + 'px';
       card.style.top = top + 'px';
       card.classList.add('is-open');
     }
-    function hide() { activeToken++; card.classList.remove('is-open'); }
+    function hide() { hideTimer = setTimeout(function () { card.classList.remove('is-open'); }, 120); }
     links.forEach(function (a) {
       a.addEventListener('mouseenter', function () { show(a); });
       a.addEventListener('focus', function () { show(a); });
