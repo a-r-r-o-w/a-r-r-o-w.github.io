@@ -21,7 +21,7 @@
 .rail-row.is-ours .rail-tag { color: var(--accent); }
 .rail-track {
   display: flex; align-items: center; gap: 6px; overflow-x: auto;
-  scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 1px;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch; padding: 2px 1px;
 }
 .rail-track::-webkit-scrollbar { display: none; }
 .rail a {
@@ -30,12 +30,16 @@
   border: 1px solid var(--line); background: var(--card-bg); cursor: pointer;
   font: 400 13.5px/1.25 var(--sans); color: var(--muted); text-decoration: none;
   box-shadow: 0 1px 1px color-mix(in srgb, var(--ink) 4%, transparent);
-  transition: color 0.14s, background-color 0.14s, border-color 0.14s, transform 0.12s;
+  transition: color 0.14s, background-color 0.14s, border-color 0.14s, box-shadow 0.14s;
 }
-.rail a:hover {
-  color: var(--ink); border-color: var(--muted);
+.rail a:not([aria-current]):hover {
+  color: var(--ink); border-color: color-mix(in srgb, var(--ink) 38%, var(--line));
   background: color-mix(in srgb, var(--ink) 4%, var(--card-bg));
-  transform: translateY(-1px);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.rail-row.is-ours a:not([aria-current]):hover {
+  color: var(--ink); border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  background: color-mix(in srgb, var(--accent) 7%, var(--card-bg));
 }
 .rail a[aria-current] {
   color: var(--ground); font-weight: 500;
