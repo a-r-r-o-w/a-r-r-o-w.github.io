@@ -245,6 +245,28 @@
    "say": "Instead of waiting behind two all-gathers and two copy kernels, LCP overlaps keys and values transfers directly with attention."
   }
  ],
+ "lcp-ulysses-ag": [
+  {
+   "bullet": "Two-dimensional grid with K/V all-gather",
+   "say": "When a model uses grouped-query attention across many GPUs, there are often fewer key and value heads than GPUs, so full Ulysses cannot split across every rank. LCP handles this with a two-dimensional grid: Ulysses inside smaller pairs of GPUs, and a fused keys-and-values all-gather across pairs."
+  },
+  {
+   "bullet": "Ulysses inside each pair",
+   "say": "Inside each pair, the spare warp trades queries, keys, and values by head so each GPU takes half the heads for its pair's tokens."
+  },
+  {
+   "bullet": "Keys and values stream across pairs",
+   "say": "At the same time, the spare warp writes those keys and values across to the matching GPU in the other pair. Because grouped-query attention has fewer key and value heads, sending them across pairs moves far less data than sending queries."
+  },
+  {
+   "bullet": "Outputs finish in one pass, no merge",
+   "say": "Each GPU receives the full sequence of keys and values for its heads, so every output tile finishes in a single pass and goes straight back to the GPU that owns those tokens inside its pair, with no merge step."
+  },
+  {
+   "bullet": "Timeline vs unfused Ulysses + all-gather",
+   "say": "Instead of stacking separate all-to-alls, all-gathers, and copy kernels around attention, LCP folds both dimensions of communication into a single kernel."
+  }
+ ],
  "lcp-passq": [
   {
    "bullet": "Keys and values stay put, queries stream to peers",

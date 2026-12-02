@@ -272,7 +272,10 @@
   }
   function timeline(ctx, tl) {
     if (!tl || tl.alpha <= 0) return;
-    var PX = TW / (tl.ms || TMS), nh = TY + tl.rows.length * TROW + ((tl.marks || []).length ? 64 : 30);
+    var maxMs = tl.ms || TMS;
+    tl.rows.forEach(function (row) { row.segs.forEach(function (sg) { if (sg.start + sg.dur > maxMs) maxMs = sg.start + sg.dur; }); });
+    (tl.marks || []).forEach(function (m) { if (m.to > maxMs) maxMs = m.to; });
+    var PX = TW / maxMs, nh = TY + tl.rows.length * TROW + ((tl.marks || []).length ? 64 : 30);
     ctx.save(); ctx.globalAlpha = tl.alpha * 0.92; ctx.fillStyle = C.ground; ctx.fillRect(0, 0, 1920, nh);
     ctx.globalAlpha = tl.alpha;
     tl.rows.forEach(function (row, r) {

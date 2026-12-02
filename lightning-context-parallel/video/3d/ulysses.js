@@ -59,7 +59,7 @@
             for (var d = 0; d < 8; d++) boxes.push({ p: [x, cy + (d - 3.5) * step, pos[2]], s: [CELL[0], sh / 0.88 * 0.9, CELL[2]], color: TC[0], kind: 0, alpha: 1, moving: lift });
             var da = V.ease(V.seg(t, WIDE[1] - 0.2, WIDE[1] + 0.3)) * (1 - V.seg(t, NARROW[0] - 0.3, NARROW[0])), bz = pos[2] + 0.45;
             lines.push({ a: [x, cy - 4 * step, bz], b: [x, cy + 4 * step, bz], alpha: da, tick: true });
-            labels.push({ p: [x, cy + 0.08, bz + 0.35], text: 'D numbers', alpha: da, align: 'right', size: 30, color: 'ink', bold: true });
+            labels.push({ p: [x, cy + 0.08, bz + 0.35], text: 'D head dim', alpha: da, align: 'right', size: 30, color: 'ink', bold: true });
             continue;
           }
           boxes.push({ p: pos, s: CELL, color: TC[k], kind: 0, alpha: 1, dim: dim, fill: Math.max(grow * (t >= OFLY[0] ? sink : 1), 0.001), moving: mv });

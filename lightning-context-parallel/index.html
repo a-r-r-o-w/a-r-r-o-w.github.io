@@ -15,8 +15,8 @@
 <meta name="twitter:description" content="Fused multi-GPU context parallelism inside FlashAttention-4 on Blackwell. 1.39x kernel geomean speedup on 8x B200.">
 <meta name="twitter:image" content="https://a-r-r-o-w.github.io/lightning-context-parallel/assets/og/lcp_social_preview.png">
 <link rel="stylesheet" href="css/theme.css?v=1794611081">
-<link rel="stylesheet" href="css/layout.css?v=1794611083">
-<link rel="stylesheet" href="css/player.css?v=1794611081">
+<link rel="stylesheet" href="css/layout.css?v=1794611085">
+<link rel="stylesheet" href="css/player.css?v=1794611085">
 <link rel="stylesheet" href="css/figures.css?v=1794611081">
 <link rel="stylesheet" href="css/bibtex.css?v=1794611081">
 </head>
@@ -40,20 +40,10 @@
 <header class="hero">
   <div class="intro-copy">
     <h1>Lightning Context Parallel</h1>
-    <p class="authors">
-      <a class="author-link" href="https://a-r-r-o-w.github.io/" target="_blank" rel="noopener" data-host="a-r-r-o-w.github.io">Aryan V S</a>,
-      <a class="author-link" href="https://guandehe.github.io/" target="_blank" rel="noopener" data-host="guandehe.github.io">Guande He</a>,
-      <a class="author-link" href="https://gutianpei.com/" target="_blank" rel="noopener" data-host="gutianpei.com">Tianpei Gu</a>,
-      <a class="author-link" href="https://nanliu.io/" target="_blank" rel="noopener" data-host="nanliu.io">Nan Liu</a>,
-      <a class="author-link" href="https://crockwell.github.io/" target="_blank" rel="noopener" data-host="crockwell.github.io">Chris Rockwell</a>,
-      <a class="author-link" href="https://yankeesong.github.io/" target="_blank" rel="noopener" data-host="yankeesong.github.io">Yanke Song</a>,
-      <a class="author-link" href="https://www.xunhuang.me/" target="_blank" rel="noopener" data-host="xunhuang.me">Xun Huang</a>
-    </p>
-    <p class="affil">Roblox</p>
     <p class="hero-links">
       <!-- update href once arXiv ID is assigned -->
       <a class="primary" href="https://arxiv.org" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" d="M3.5 1.75h6l3 3v9.5a.75.75 0 0 1-.75.75h-8.25a.75.75 0 0 1-.75-.75V2.5a.75.75 0 0 1 .75-.75Z"/><path fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" d="M9.5 1.75v3h3M5.5 8h5M5.5 10.75h5"/></svg><span>arXiv</span></a>
-      <a href="https://github.com/Roblox/lightning-context-parallel" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 1.2a6.8 6.8 0 0 0-2.15 13.25c.34.06.46-.15.46-.33v-1.16c-1.88.41-2.28-.91-2.28-.91-.31-.78-.75-.99-.75-.99-.62-.42.05-.41.05-.41.68.05 1.04.7 1.04.7.61 1.04 1.59.74 1.98.57.06-.44.24-.74.43-.91-1.5-.17-3.08-.75-3.08-3.34 0-.74.26-1.34.7-1.81-.07-.17-.3-.86.07-1.79 0 0 .57-.18 1.87.69a6.5 6.5 0 0 1 3.4 0c1.3-.87 1.87-.69 1.87-.69.37.93.14 1.62.07 1.79.43.47.7 1.07.7 1.81 0 2.6-1.58 3.17-3.09 3.33.24.21.46.63.46 1.27v1.88c0 .18.12.4.47.33A6.8 6.8 0 0 0 8 1.2Z"/></svg><span>Code</span></a>
+      <span class="btn-disabled" aria-disabled="true" title="Pending open-source review"><svg class="ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 1.2a6.8 6.8 0 0 0-2.15 13.25c.34.06.46-.15.46-.33v-1.16c-1.88.41-2.28-.91-2.28-.91-.31-.78-.75-.99-.75-.99-.62-.42.05-.41.05-.41.68.05 1.04.7 1.04.7.61 1.04 1.59.74 1.98.57.06-.44.24-.74.43-.91-1.5-.17-3.08-.75-3.08-3.34 0-.74.26-1.34.7-1.81-.07-.17-.3-.86.07-1.79 0 0 .57-.18 1.87.69a6.5 6.5 0 0 1 3.4 0c1.3-.87 1.87-.69 1.87-.69.37.93.14 1.62.07 1.79.43.47.7 1.07.7 1.81 0 2.6-1.58 3.17-3.09 3.33.24.21.46.63.46 1.27v1.88c0 .18.12.4.47.33A6.8 6.8 0 0 0 8 1.2Z"/></svg><span>Code (Under Review)</span></span>
     </p>
   </div>
 </header>
@@ -76,8 +66,8 @@
   <figure class="player is-compact" id="overview-player" aria-label="Overview video">
     <div class="screen">
       <div class="stage" tabindex="0" aria-label="Overview video. Press Space to play or pause, Left and Right to seek.">
-        <video muted playsinline preload="metadata" poster="video/lcp_overview_poster.jpg?v=1794611082">
-          <source src="video/lcp_overview.mp4?v=1794611082" type="video/mp4">
+        <video muted playsinline preload="metadata" poster="video/lcp_overview_poster.jpg?v=1794611085">
+          <source src="video/lcp_overview.mp4?v=1794611085" type="video/mp4">
         </video>
       </div>
       <div class="controls">
@@ -87,7 +77,8 @@
           <div class="ticks" aria-hidden="true"></div>
         </div>
         <span class="time">0:00 / 0:45</span>
-        <a class="dl" href="video/lcp_overview.mp4?v=1794611082" download="lcp-overview.mp4" aria-label="Download overview video"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 2.5v7.5m0 0-3-3m3 3 3-3M3 12.5h10"/></svg><span>Download</span></a>
+        <button type="button" class="fs" aria-label="Enter fullscreen" aria-pressed="false"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path class="i-enter" d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/><path class="i-exit" d="M6 2.5V6H2.5M10 6V2.5M10 6h3.5M13.5 10H10v3.5M2.5 10H6v3.5"/></svg><span>Fullscreen</span></button>
+        <a class="dl" href="video/lcp_overview.mp4?v=1794611084" download="lcp-overview.mp4" aria-label="Download overview video"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 2.5v7.5m0 0-3-3m3 3 3-3M3 12.5h10"/></svg><span>Download</span></a>
       </div>
     </div>
   </figure>
@@ -112,8 +103,9 @@
         </div>
         <span class="time">0:00 / 0:00</span>
         <button type="button" class="pp snd" aria-label="Turn sound off" aria-pressed="true"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M2.5 6h2.6L8.6 3v10L5.1 10H2.5z"/><path class="i-pause" d="M10.4 5.4a3.6 3.6 0 0 1 0 5.2l-.9-.9a2.3 2.3 0 0 0 0-3.4zM12.2 3.6a6.1 6.1 0 0 1 0 8.8l-.9-.9a4.8 4.8 0 0 0 0-7z"/><path class="i-play" d="M10.2 6.1l.8-.8 1.7 1.7 1.7-1.7.8.8L13.5 7.8l1.7 1.7-.8.8-1.7-1.7-1.7 1.7-.8-.8 1.7-1.7z"/></svg><span class="lbl">Sound on</span></button>
+        <button type="button" class="fs" aria-label="Enter fullscreen" aria-pressed="false"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path class="i-enter" d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/><path class="i-exit" d="M6 2.5V6H2.5M10 6V2.5M10 6h3.5M13.5 10H10v3.5M2.5 10H6v3.5"/></svg><span>Fullscreen</span></button>
         <a class="dl" href="https://github.com/a-r-r-o-w/a-r-r-o-w.github.io/releases/download/lcp-assets/lcp_explainer.mp4" download="lcp-explainer.mp4" aria-label="Download full explainer video"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 2.5v7.5m0 0-3-3m3 3 3-3M3 12.5h10"/></svg><span>Download</span></a>
-        <audio class="narration" src="video/voice/narration.m4a?v=1794611081" preload="auto"></audio>
+        <audio class="narration" src="video/voice/narration.m4a?v=1794611085" preload="auto"></audio>
       </div>
       <p class="cap"></p>
     </div>
@@ -181,20 +173,24 @@
     </div>
   </div>
 
-  <details class="fw-drop">
-    <summary>Framework integrations (diffusers, SGLang, vLLM-Omni, FastFrames)</summary>
-    <div class="fw-tabs" role="tablist" aria-label="Framework examples">
-      <button type="button" class="fw-tab" data-fw="diffusers" aria-selected="true">diffusers &middot; Wan2.1</button>
-      <button type="button" class="fw-tab" data-fw="sglang" aria-selected="false">SGLang &middot; Qwen3-30B-A3B</button>
-      <button type="button" class="fw-tab" data-fw="vllm" aria-selected="false">vLLM-Omni &middot; LingBot-World</button>
-      <button type="button" class="fw-tab" data-fw="fastframes" aria-selected="false">FastFrames &middot; Wan2.1</button>
+  <div class="fw-section" id="frameworks">
+    <div class="fw-head">
+      <div>
+        <h3>Framework integrations</h3>
+      </div>
       <span class="fw-actions">
-        <a class="fw-src" id="fw-src-link" href="https://github.com/Roblox/lightning-context-parallel/blob/main/examples/wan_diffusers.py" target="_blank" rel="noopener">examples/wan_diffusers.py</a>
+        <span class="fw-src" id="fw-src-link">examples/wan_diffusers.py</span>
         <button type="button" class="copy-sm" id="copy-fw" aria-label="Copy framework example">Copy</button>
       </span>
     </div>
+    <div class="fw-tabs" role="tablist" aria-label="Framework examples">
+      <button type="button" class="fw-tab" data-fw="diffusers" aria-selected="true"><span class="fw-name">diffusers</span><span class="fw-meta">Wan2.1</span></button>
+      <button type="button" class="fw-tab" data-fw="sglang" aria-selected="false"><span class="fw-name">SGLang</span><span class="fw-meta">Qwen3-30B-A3B</span></button>
+      <button type="button" class="fw-tab" data-fw="vllm" aria-selected="false"><span class="fw-name">vLLM-Omni</span><span class="fw-meta">LingBot-World</span></button>
+      <button type="button" class="fw-tab" data-fw="fastframes" aria-selected="false"><span class="fw-name">FastFrames</span><span class="fw-meta">Wan2.1 streaming</span></button>
+    </div>
     <pre><code id="fw-code-body"></code></pre>
-  </details>
+  </div>
 </section>
 
 <section id="results" class="sec">
@@ -204,7 +200,7 @@
   </div>
 
   <figure class="fig">
-    <figcaption>8-GPU kernel speedup and winning LCP variant across 561 shapes (head dim 128). &ldquo;32/8&rdquo; denotes 32 query heads and 8 K/V heads.</figcaption>
+    <figcaption>8-GPU kernel speedup and winning LCP variant across head and sequence configurations (head dim 128). &ldquo;32/8&rdquo; denotes 32 query heads and 8 K/V heads.</figcaption>
     <div id="fig-modemap"></div>
   </figure>
 
@@ -242,9 +238,9 @@
 
 <script src="video/core.js?v=1794611081"></script>
 <script src="video/vendor/three.min.js?v=1794611081"></script>
-<script src="video/3d/narration.js?v=1794611081"></script>
+<script src="video/3d/narration.js?v=1794611085"></script>
 <script src="video/3d/tensor.js?v=1794611081"></script>
-<script src="video/3d/ulysses.js?v=1794611081"></script>
+<script src="video/3d/ulysses.js?v=1794611085"></script>
 <script src="video/3d/ring.js?v=1794611081"></script>
 <script src="video/3d/zigzag.js?v=1794611081"></script>
 <script src="video/3d/allgather.js?v=1794611081"></script>
@@ -253,14 +249,15 @@
 <script src="video/3d/attn2d.js?v=1794611081"></script>
 <script src="video/3d/fcp.js?v=1794611081"></script>
 <script src="video/3d/lcp_ag.js?v=1794611081"></script>
+<script src="video/3d/lcp_ulysses_ag.js?v=1794611085"></script>
 <script src="video/3d/lcp_passq.js?v=1794611081"></script>
 <script src="video/3d/lcp_hybrid.js?v=1794611081"></script>
 <script src="video/3d/ceuly.js?v=1794611081"></script>
 <script src="video/3d/pkuly.js?v=1794611081"></script>
-<script src="video/3d/render.js?v=1794611081"></script>
-<script src="js/player.js?v=1794611081"></script>
+<script src="video/3d/render.js?v=1794611084"></script>
+<script src="js/player.js?v=1794611084"></script>
 <script src="figures/data.js?v=1794611081"></script>
 <script src="js/figures.js?v=1794611081"></script>
-<script src="js/page.js?v=1794611083"></script>
+<script src="js/page.js?v=1794611084"></script>
 </body>
 </html>

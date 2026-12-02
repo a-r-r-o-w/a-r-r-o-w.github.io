@@ -575,7 +575,6 @@
       body.innerHTML = highlightPy(current);
       if (srcLink) {
         srcLink.textContent = ex.path;
-        srcLink.href = 'https://github.com/Roblox/lightning-context-parallel/blob/main/' + ex.path;
       }
     }
     tabs.forEach(function (t) { t.addEventListener('click', function () { pick(t.dataset.fw); }); });
@@ -608,8 +607,27 @@
     if (!root) return;
     var stage = root.querySelector('.stage'), vid = root.querySelector('video');
     var btn = root.querySelector('.pp'), range = root.querySelector('input[type=range]');
-    var ticks = root.querySelector('.ticks'), timeEl = root.querySelector('.time');
+    var ticks = root.querySelector('.ticks'), timeEl = root.querySelector('.time'), fsBtn = root.querySelector('.fs');
     if (!vid || !btn || !range) return;
+    if (fsBtn) {
+      var syncFs = function () {
+        var active = (document.fullscreenElement || document.webkitFullscreenElement) === root;
+        fsBtn.setAttribute('aria-pressed', String(active));
+        fsBtn.setAttribute('aria-label', active ? 'Exit fullscreen' : 'Enter fullscreen');
+        var lbl = fsBtn.querySelector('span');
+        if (lbl) lbl.textContent = active ? 'Exit' : 'Fullscreen';
+      };
+      fsBtn.addEventListener('click', function () {
+        var fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+        if (fsEl === root) {
+          (document.exitFullscreen || document.webkitExitFullscreen || function () {}).call(document);
+        } else {
+          (root.requestFullscreen || root.webkitRequestFullscreen || function () {}).call(root);
+        }
+      });
+      document.addEventListener('fullscreenchange', syncFs);
+      document.addEventListener('webkitfullscreenchange', syncFs);
+    }
     var dur = 45, dragging = false;
     function fmt(s) { s = Math.floor(s || 0); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
     [5.5, 14.5, 23.0, 31.5, 40.5].forEach(function (mark) {
