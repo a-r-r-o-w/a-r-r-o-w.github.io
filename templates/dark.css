@@ -812,6 +812,13 @@ th {
     margin-top: 2px;
     transition: filter 0.2s ease, opacity 0.2s ease, border-color 0.2s ease;
 }
+/* Entries with only a title line: centre the text against the logo. */
+.experience-item:has(.experience-details > p:only-child) {
+    align-items: center;
+}
+.experience-item:has(.experience-details > p:only-child) .experience-logo {
+    margin-top: 0;
+}
 .experience-item:hover .experience-logo {
     filter: grayscale(0%) contrast(1) brightness(1);
     opacity: 1;

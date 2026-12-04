@@ -1,5 +1,7 @@
 from email.utils import format_datetime
 from urllib.parse import urlparse
+import urllib.request
+import xml.etree.ElementTree as ET
 import datetime
 import hashlib
 import html
@@ -543,6 +545,116 @@ def render_author_link(name, authors):
     )
 
 
+# ---------- arXiv hover previews ----------
+# arXiv refuses to be embedded in iframes, so the hover card cannot show the live abstract page.
+# Instead, at build time we fetch each paper's metadata from the arXiv API and render a small
+# page laid out like arXiv's abstract page, which the card loads via iframe srcdoc.
+
+ARXIV_CACHE_DIR = os.path.join(".cache", "arxiv")
+ARXIV_CATEGORY_NAMES = {
+    "cs.AI": "Artificial Intelligence",
+    "cs.CL": "Computation and Language",
+    "cs.CV": "Computer Vision and Pattern Recognition",
+    "cs.DC": "Distributed, Parallel, and Cluster Computing",
+    "cs.GR": "Graphics",
+    "cs.LG": "Machine Learning",
+    "cs.PF": "Performance",
+}
+
+
+def fetch_arxiv_meta(arxiv_id):
+    """Return {title, authors, abstract, category, date} for an arXiv id, or None if unavailable."""
+    cache_path = os.path.join(ARXIV_CACHE_DIR, f"{arxiv_id}.json")
+    if os.path.exists(cache_path):
+        with open(cache_path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    url = f"https://export.arxiv.org/api/query?id_list={arxiv_id}"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "personal-site-build"})
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            root = ET.fromstring(resp.read())
+    except Exception as e:
+        print(f"warning: arXiv preview for {arxiv_id} skipped ({e})")
+        return None
+    ns = {"a": "http://www.w3.org/2005/Atom", "arxiv": "http://arxiv.org/schemas/atom"}
+    entry = root.find("a:entry", ns)
+    if entry is None or entry.find("a:title", ns) is None:
+        print(f"warning: arXiv preview for {arxiv_id} skipped (no entry)")
+        return None
+    clean = lambda s: re.sub(r"\s+", " ", s or "").strip()
+    primary = entry.find("arxiv:primary_category", ns)
+    published = clean(entry.findtext("a:published", "", ns))[:10]
+    meta = {
+        "title": clean(entry.findtext("a:title", "", ns)),
+        "authors": [clean(a.findtext("a:name", "", ns)) for a in entry.findall("a:author", ns)],
+        "abstract": clean(entry.findtext("a:summary", "", ns)),
+        "category": primary.get("term") if primary is not None else "",
+        "date": format_arxiv_date(published),
+    }
+    os.makedirs(ARXIV_CACHE_DIR, exist_ok=True)
+    with open(cache_path, "w", encoding="utf-8") as f:
+        json.dump(meta, f, indent=2)
+    return meta
+
+
+def format_arxiv_date(iso_date):
+    if not iso_date:
+        return ""
+    d = datetime.datetime.strptime(iso_date, "%Y-%m-%d")
+    return f"{d.day} {d:%b %Y}"
+
+
+def arxiv_inline_tex(text):
+    """Turn the bits of inline TeX common in abstracts into plain text."""
+    text = text.replace(r"\times", "×").replace(r"\sim", "~").replace(r"\approx", "≈")
+    text = text.replace("--", "–")
+    return re.sub(r"\$\s*([^$]*?)\s*\$", r"\1", text)
+
+
+def render_arxiv_preview(arxiv_id, meta):
+    e = html.escape
+    category = meta["category"]
+    area = ARXIV_CATEGORY_NAMES.get(category, category)
+    authors = ", ".join(f"<a>{e(a)}</a>" for a in meta["authors"])
+    return f"""<!doctype html><html><head><meta charset="utf-8"><style>
+body{{margin:0;background:#fff;color:#000;font:20px/1.45 "Lucida Grande",Helvetica,Arial,sans-serif}}
+.hd{{background:#b31b1b;color:#fff;padding:22px 40px;font-size:24px}}
+.hd b{{font-size:30px;margin-right:18px}}
+.wrap{{display:flex;gap:40px;padding:28px 40px}}
+.main{{flex:1;min-width:0}}
+.sub{{font-size:20px;color:#333;margin-bottom:4px}}
+.date{{font-size:18px;color:#555;font-style:italic;margin-bottom:18px}}
+h1{{font-size:38px;line-height:1.2;margin:0 0 14px}}
+.au{{font-size:22px;margin-bottom:22px}} .au a{{color:#0645ad}}
+.ab{{font-size:21px;border-left:3px solid #ddd;padding-left:18px}} .ab b{{font-weight:700}}
+.side{{width:250px;font-size:20px}} .side h3{{margin:0 0 10px;font-size:22px}}
+.side a{{display:block;color:#0645ad;margin:6px 0}}
+</style></head><body>
+<div class="hd"><b>arXiv</b> &gt; {e(category.split('.')[0])} &gt; arXiv:{e(arxiv_id)}</div>
+<div class="wrap"><div class="main">
+<div class="sub">Computer Science &gt; {e(area)}</div>
+<div class="date">[Submitted on {e(meta["date"])}]</div>
+<h1>{e(meta["title"])}</h1>
+<div class="au">{authors}</div>
+<div class="ab"><b>Abstract:</b> {e(arxiv_inline_tex(meta["abstract"]))}</div>
+</div><div class="side"><h3>Access Paper:</h3><a>View PDF</a><a>HTML (experimental)</a><a>TeX Source</a></div></div>
+</body></html>"""
+
+
+def add_arxiv_previews(page_html):
+    """Attach a rendered arXiv abstract page (data-srcdoc) to every arXiv link-preview anchor."""
+    pattern = re.compile(r'(<a href="https://arxiv\.org/abs/([0-9.]+)") class="link-preview"')
+
+    def repl(m):
+        meta = fetch_arxiv_meta(m.group(2))
+        if meta is None:
+            return m.group(1)  # no preview rather than a blank card
+        doc = render_arxiv_preview(m.group(2), meta)
+        return f'{m.group(1)} class="link-preview" data-srcdoc="{html.escape(doc, quote=True)}"'
+
+    return pattern.sub(repl, page_html)
+
+
 def render_author_list(names, authors):
     return ", ".join(render_author_link(n, authors) for n in names)
 
@@ -629,6 +741,13 @@ def generate_home_html(template, news, posts, authors, css_path, js_path, pl_js_
         ],
         authors,
     )
+    lcp_authors = render_author_list(
+        [
+            "Aryan V S", "Guande He", "Tianpei Gu", "Nan Liu", "Chris Rockwell",
+            "Yanke Song", "Xun Huang",
+        ],
+        authors,
+    )
     mpeg_authors = render_author_list(
         [
             "Dennis Menn", "Tianpei Gu", "Guande He", "Aryan V S", "Yanke Song",
@@ -637,14 +756,17 @@ def generate_home_html(template, news, posts, authors, css_path, js_path, pl_js_
         authors,
     )
 
-    return template.format(
-        css_path=css_path,
-        js_path=js_path,
-        pl_js_path=pl_js_path,
-        news_html=news_html,
-        pixvid_authors=pixvid_authors,
-        mpeg_authors=mpeg_authors,
-        social_links_html=SOCIAL_LINKS_HTML,
+    return add_arxiv_previews(
+        template.format(
+            css_path=css_path,
+            js_path=js_path,
+            pl_js_path=pl_js_path,
+            news_html=news_html,
+            lcp_authors=lcp_authors,
+            pixvid_authors=pixvid_authors,
+            mpeg_authors=mpeg_authors,
+            social_links_html=SOCIAL_LINKS_HTML,
+        )
     )
 
 

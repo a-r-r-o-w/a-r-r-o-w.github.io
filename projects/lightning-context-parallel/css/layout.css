@@ -305,6 +305,14 @@ main { width: min(var(--page-w), 100%); margin: 0 auto; padding: 0 var(--gutter)
 .pager .arrow { width: 22px; height: 22px; margin-inline: 8px; }
 .pager a:first-child .arrow { margin-left: 0; }
 .pager a:last-child .arrow { margin-right: 0; }
+/* Roblox wordmark centred in the footer row; a transparent PNG used as a mask so it takes the text colour in both themes. */
+.pager { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.pager a { grid-column: 3; justify-self: end; }
+.pager .wordmark {
+  grid-column: 2; display: block; width: 136px; aspect-ratio: 1035 / 198; background: var(--ink);
+  -webkit-mask: url("/assets/logos/roblox_wordmark.png") center / contain no-repeat;
+          mask: url("/assets/logos/roblox_wordmark.png") center / contain no-repeat;
+}
 
 /* ---------- Tablet & Phone ---------- */
 @media (max-width: 860px) {
@@ -325,6 +333,9 @@ main { width: min(var(--page-w), 100%); margin: 0 auto; padding: 0 var(--gutter)
   .spec-table th:nth-child(n+3), .spec-table td:nth-child(n+3) { display: none; }
   .spec-table th, .spec-table td { padding: 9px 10px; font-size: 13px; }
   .pager a { font-size: 17px; }
+  .pager { grid-template-columns: 1fr; row-gap: 12px; }
+  .pager .wordmark { grid-column: 1; justify-self: center; width: 112px; }
+  .pager a { grid-column: 1; }
 }
 @media (pointer: coarse) {
   .nav a { padding: 10px 0; }

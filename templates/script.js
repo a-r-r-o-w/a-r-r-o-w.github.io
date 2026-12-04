@@ -452,8 +452,8 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Co-author live hover preview card (desktop hover pointers only)
-    const authorLinks = document.querySelectorAll('.coauthor-link');
+    // Live hover preview card for co-authors and paper links (desktop hover pointers only).
+    const authorLinks = document.querySelectorAll('.coauthor-link, .link-preview');
     if (authorLinks.length > 0 && window.matchMedia('(hover: hover)').matches) {
         const card = document.createElement('div');
         card.className = 'author-preview-card';
@@ -494,7 +494,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const showCard = (link) => {
             clearTimeout(hideTimer);
             elName.textContent = link.dataset.name || link.textContent;
-            const affil = link.dataset.affil || '';
+            const affil = link.dataset.affil || link.dataset.sub || '';
             elAffil.textContent = affil;
             elAffil.style.display = affil ? 'inline' : 'none';
             elHost.textContent = link.dataset.host || '';
@@ -514,7 +514,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     entry.loaded = true;
                     iframe.style.opacity = '1';
                 }, { once: true });
-                iframe.src = url;
+                // arXiv links carry a build-time rendering of the abstract page (arXiv refuses framing).
+                if (link.dataset.srcdoc) iframe.srcdoc = link.dataset.srcdoc;
+                else iframe.src = url;
                 elShotWrap.appendChild(iframe);
                 frameCache.set(url, entry);
             }
