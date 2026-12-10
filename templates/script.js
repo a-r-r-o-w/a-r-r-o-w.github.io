@@ -554,7 +554,7 @@ document.addEventListener('DOMContentLoaded', () => {
             { label: 'Home', kind: 'NAV', run: () => { window.location.href = '/'; } },
             { label: 'Posts', kind: 'NAV', run: () => { window.location.href = '/posts/'; } },
             {
-                label: 'Papers, experience & talks',
+                label: 'Papers & experience',
                 kind: 'VIEW',
                 run: () => {
                     const trigger = document.getElementById('past-work-trigger');

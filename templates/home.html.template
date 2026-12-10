@@ -83,7 +83,7 @@
                         {news_html}
                     </div>
                 </section>
-                <p class="past-work-link"><a href="#" id="past-work-trigger">Papers, experience &amp; talks</a></p>
+                <p class="past-work-link"><a href="#" id="past-work-trigger">Papers &amp; experience</a></p>
                 <div id="past-work-modal" class="pw-modal">
                     <div class="pw-modal-backdrop"></div>
                     <div class="pw-modal-content">
@@ -205,21 +205,6 @@
                                     <p>Machine Learning Intern, Uptrain <span class="experience-date">Mar 2023 - Apr 2023</span></p>
                                     <p>Helped build Uptrain's (YC W23) open-source <a href="https://github.com/uptrain-ai/uptrain">toolkit</a>.</p>
                                 </div>
-                            </div>
-                        </div>
-                        <h2 class="pw-modal-title pw-modal-section">Talks</h2>
-                        <div class="talks-list">
-                            <div class="talk-item">
-                                <span class="talk-date">Aug 2025</span>
-                                <span class="talk-body"><strong>IIT Indore</strong>, "Careers in ML". Career guidance for undergrads.</span>
-                            </div>
-                            <div class="talk-item">
-                                <span class="talk-date">Jul 2024</span>
-                                <span class="talk-body"><strong>MLADS Conference</strong>, "Hybrid Hallway". Live demo of <a href="https://www.microsoft.com/en-us/research/project/hyway/">Hybrid Hallway</a>, real-time avatars, and privacy-focused user state understanding.</span>
-                            </div>
-                            <div class="talk-item">
-                                <span class="talk-date">Mar 2024</span>
-                                <span class="talk-body"><strong>Microsoft Research India</strong>, "Hybrid Hallway". Live demo of <a href="https://www.microsoft.com/en-us/research/project/hyway/">Hybrid Hallway</a>.</span>
                             </div>
                         </div>
                     </div>

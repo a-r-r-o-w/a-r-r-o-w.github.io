@@ -160,6 +160,80 @@ html.anm-vt::view-transition-new(root) {
 }
 html.anm-vt::view-transition-old(root) { z-index: 2; }
 
+.anm-rift {
+    position: fixed;
+    inset: 0;
+    z-index: 130;
+    overflow: hidden;
+    pointer-events: none;
+    user-select: none;
+}
+.anm-rift svg { position: absolute; inset: 0; overflow: visible; }
+.anm-rift-in {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: var(--bg);
+}
+.anm-rift-holder { position: absolute; left: 0; }
+.anm-rift-body { margin: 0; }
+.anm-rift-tex { position: absolute; inset: 0; }
+.anm-rift-world { position: absolute; inset: 0; }
+.anm-u-noir .anm-rift-world { filter: grayscale(1) contrast(2) brightness(1.1); }
+.anm-u-noir .anm-rift-tex { background: radial-gradient(circle, rgba(0, 0, 0, 0.7) 1.3px, transparent 1.9px) 0 0 / 5px 5px; }
+.anm-u-2099 .anm-rift-world { filter: invert(1) hue-rotate(185deg) saturate(2.4); }
+.anm-u-2099 .anm-rift-tex {
+    background:
+        repeating-linear-gradient(0deg, rgba(41, 240, 255, 0.22) 0 1px, transparent 1px 4px),
+        linear-gradient(135deg, rgba(255, 43, 214, 0.45), rgba(41, 240, 255, 0.4));
+    mix-blend-mode: screen;
+}
+.anm-u-matrix .anm-rift-world { filter: grayscale(1) sepia(1) hue-rotate(75deg) saturate(6) brightness(0.8) contrast(1.4); }
+.anm-u-matrix .anm-rift-tex {
+    background:
+        repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.4) 0 1px, transparent 1px 3px),
+        rgba(4, 30, 12, 0.35);
+}
+.anm-u-pop .anm-rift-world { filter: saturate(3) contrast(1.4) hue-rotate(290deg); }
+.anm-u-pop .anm-rift-tex {
+    background:
+        radial-gradient(circle, rgba(255, 43, 214, 0.6) 1.7px, transparent 2.4px) 0 0 / 7px 7px,
+        rgba(255, 225, 74, 0.35);
+    mix-blend-mode: multiply;
+}
+.anm-rift-hidden { color: transparent !important; }
+.anm-flyer {
+    position: fixed;
+    white-space: pre;
+    pointer-events: none;
+    user-select: none;
+    transform-origin: 50% 50%;
+}
+.anm-rift-in.anm-rift-flash { filter: invert(1) contrast(1.6); }
+
+html { overflow-x: clip; }
+.anm-drop {
+    position: absolute;
+    border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+}
+.anm-copied { overflow: visible; }
+.anm-copied .anm-sound { right: auto; left: 50%; top: 0; margin-left: -40px; font-size: 18px; }
+.anm-worm {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    overflow: hidden;
+}
+.anm-worm canvas { position: absolute; inset: 0; }
+html.anm-warp body *:not(.anm-worm *) { transition: none !important; }
+.anm-worm-page {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    transform-origin: 50% 50%;
+    background: var(--bg);
+}
+
 .anm-panel {
     position: fixed;
     left: 16px;

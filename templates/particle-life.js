@@ -2,8 +2,8 @@
     var canvas = document.getElementById('particle-life');
     if (!canvas) return;
 
-    var gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: false, antialias: false });
-    if (!gl) gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: false, antialias: false });
+    var gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: false, antialias: false, preserveDrawingBuffer: true });
+    if (!gl) gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: false, antialias: false, preserveDrawingBuffer: true });
     if (!gl) return;
     var isWebGL2 = !!gl.createTransformFeedback;
 
@@ -995,8 +995,9 @@
     if (btn) {
         btn.innerHTML = plIconSvg;
         btn.addEventListener('click', function () {
-            if (immersive) exitImmersive();
-            else enterImmersive(null);
+            var go = immersive ? exitImmersive : function () { enterImmersive(null); };
+            if (window.anomalyRift) window.anomalyRift(go);
+            else go();
         });
 
         setInterval(function () {
@@ -1008,7 +1009,10 @@
     }
 
     document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && immersive) exitImmersive();
+        if (e.key === 'Escape' && immersive) {
+            if (window.anomalyRift) window.anomalyRift(exitImmersive);
+            else exitImmersive();
+        }
     });
 
     var shared = parseShareHash();

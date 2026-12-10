@@ -1022,40 +1022,6 @@ body.modal-open footer {
 .pw-modal-content .experience-item:hover {
     background: rgba(255, 255, 255, 0.025);
 }
-.talks-list {
-    display: flex;
-    flex-direction: column;
-    border-top: 1px solid var(--border);
-}
-.talk-item {
-    display: flex;
-    align-items: baseline;
-    gap: 18px;
-    padding: 8px 4px;
-    border-bottom: 1px solid var(--border);
-    font-size: 0.86rem;
-    line-height: 1.5;
-    transition: background 0.15s ease;
-}
-.talk-item:hover {
-    background: rgba(255, 255, 255, 0.02);
-}
-.talk-date {
-    flex-shrink: 0;
-    width: 70px;
-    color: var(--text-muted);
-    font-family: var(--font-mono);
-    font-size: 0.74rem;
-    font-variant-numeric: tabular-nums;
-}
-.talk-body {
-    color: var(--text-muted);
-}
-.talk-body strong {
-    color: var(--post-title);
-    font-weight: 500;
-}
-
 /* Opt-in theme-adaptive images (via #theme or #theme-dark URL fragment) */
 img.theme-adapt {
     filter: invert(0.955) hue-rotate(180deg);
@@ -1077,6 +1043,8 @@ img.theme-adapt-dark {
 
 body.immersive-mode header,
 body.immersive-mode .content-wrapper,
+body.immersive-mode .post-layout,
+body.immersive-mode .reading-progress,
 body.immersive-mode footer,
 body.immersive-mode .filter-toggle {
     opacity: 0;
@@ -1917,13 +1885,11 @@ details:not(.post-toc-mobile) > .code-block-wrapper pre {
       gap: 2px;
   }
 
-  .news-item,
-  .talk-item {
+  .news-item {
       flex-direction: column;
       gap: 2px;
   }
-  .news-date,
-  .talk-date {
+  .news-date {
       width: auto;
   }
 
