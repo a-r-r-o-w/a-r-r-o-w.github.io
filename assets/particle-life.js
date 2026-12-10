@@ -498,7 +498,7 @@
         if (!running) return;
         animId = requestAnimationFrame(render);
 
-        if (!stepInFlight && recycleBuf && worker) {
+        if (!stepInFlight && recycleBuf && worker && !window.__plFreeze) {
             var b = recycleBuf;
             recycleBuf = null;
             stepInFlight = true;
