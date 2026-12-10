@@ -891,8 +891,12 @@ def main():
     with open(src_authors_file, "r", encoding="utf-8") as f:
         authors = json.load(f)
 
-    css_min = minify_css(load_template(template_dir, "dark.css") + "\n" + load_template(template_dir, "light.css"))
-    script_min = minify_js(load_template(template_dir, "script.js"))
+    css_min = minify_css(
+        load_template(template_dir, "dark.css")
+        + "\n" + load_template(template_dir, "light.css")
+        + "\n" + load_template(template_dir, "anomaly.css")
+    )
+    script_min = minify_js(load_template(template_dir, "script.js") + "\n" + load_template(template_dir, "anomaly.js"))
     worker_min = minify_js(load_template(template_dir, "particle-worker.js"))
     worker_hash = short_hash(worker_min)
     pl_src = load_template(template_dir, "particle-life.js").replace(
@@ -1004,6 +1008,15 @@ def main():
                     f'<link rel="canonical" href="{canonical}">'
                     f'</head><body><a href="{new_url}">{html.escape(post["title"])}</a></body></html>'
                 )
+
+    lab_out_dir = os.path.join(out_dir, "lab")
+    os.makedirs(lab_out_dir, exist_ok=True)
+    lab_html = generate_home_html(home_template, news, posts, authors, css_path, js_path, pl_js_path)
+    lab_html = lab_html.replace('<html lang="en">', '<html lang="en" data-anomaly-lab>', 1)
+    lab_html = re.sub(r'\s*<link rel="canonical"[^>]*>', '', lab_html, count=1)
+    lab_html = lab_html.replace("<head>", '<head>\n    <meta name="robots" content="noindex">', 1)
+    with open(os.path.join(lab_out_dir, "index.html"), "w", encoding="utf-8") as f:
+        f.write(lab_html)
 
     projects_dir = "projects"
     if os.path.isdir(projects_dir):

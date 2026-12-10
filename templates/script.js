@@ -571,6 +571,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             },
             {
+                label: 'Toggle anomalies',
+                kind: 'SYS',
+                run: () => {
+                    if (!window.Anomaly) return;
+                    const on = window.Anomaly.toggle();
+                    showCopyToast(on ? 'Anomalies on' : 'Anomalies off');
+                }
+            },
+            {
                 label: 'Toggle Particle Life simulation',
                 kind: 'SYS',
                 run: () => {
