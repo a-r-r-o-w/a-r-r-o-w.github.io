@@ -547,7 +547,7 @@ document.addEventListener('DOMContentLoaded', () => {
             { label: 'Home', kind: 'NAV', run: () => { window.location.href = '/'; } },
             { label: 'Posts', kind: 'NAV', run: () => { window.location.href = '/posts/'; } },
             {
-                label: 'Papers, experience & talks',
+                label: 'Papers & experience',
                 kind: 'VIEW',
                 run: () => {
                     const trigger = document.getElementById('past-work-trigger');
@@ -721,8 +721,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'FFMA R4, R2, R7, R4', '@P0 BRA', 'S2R R0, SR_TID.X', 'ISETP.GE.AND', 'ld.global.v4.f32',
         'mma.sync.aligned', 'cp.async.cg', '0x7f3a9c10', 'DEPBAR.LE SB0', 'SHFL.BFLY', 'LDGSTS.E.128',
         'UMOV UR4, 0x400', 'warpgroup.arrive', 'EXIT'];
-    var CAPTIONS = ['MEANWHILE…', 'ELSEWHERE IN THE MULTIVERSE…', 'MEANWHILE, ON THE GPU…',
-        'SOMEWHERE, A WARP STALLS…', 'EARTH-1610.', 'NOT THE SAME TIMELINE.', 'DÉJÀ VU?', 'MEANWHILE, IN L2…'];
+    var CAPTIONS = ['REALITY HAS BEEN RECOMPILED.', 'NO ONE ELSE SAW THAT.', 'WAIT. DID THE PAGE JUST—', 'ELSEWHERE IN THE MULTIVERSE…', 'SOMEWHERE, A WARP STALLS…', 'EARTH-1610.', 'NOT THE SAME TIMELINE.', 'DÉJÀ VU?'];
     var WORDS = ['THWIP!', 'KRAKK!', 'SEGFAULT!', 'OOM!', 'NaN!', 'TRAP!', 'BZZT!', 'SYNC!', 'ZAP!'];
 
     function now() { return performance.now(); }
@@ -1488,6 +1487,97 @@ document.addEventListener('DOMContentLoaded', () => {
         return true;
     });
 
+    var BUTTONS = 'header button, header .theme-toggle, .past-work-link a, .copy-code-btn, .post-info-btn, .link-preview, .social-links a, .pw-modal-close';
+
+    function pickButton(scope, test) {
+        var c = [];
+        scopeRoot(scope).querySelectorAll(BUTTONS).forEach(function (el) {
+            var r = el.getBoundingClientRect();
+            if (r.width < 12 || r.height < 12 || !inView(r, 0) || underPointer(r) || !seen(el, r, 3)) return;
+            if (!test || test(el)) c.push(el);
+        });
+        if (!c.length && !scope && openModal()) return null;
+        return c.length ? pick(c) : null;
+    }
+
+    effect('btnmelt', 'button', 5, async function (scope) {
+        var el = pickButton(scope); if (!el || !meltMap) return false;
+        var r = el.getBoundingClientRect(), colr = getComputedStyle(el).color, prev = el.style.filter;
+        meltNoise.setAttribute('seed', irand(1, 999));
+        var L = layer({ left: r.left, top: r.bottom, width: r.width, height: 46 }, { top: inHeader(el) });
+        var drops = [];
+        for (var i = 0; i < irand(2, 4); i++) drops.push({ x: rand(0.15, 0.85) * r.width, r: rand(1.6, 3), v: rand(6, 11) });
+        var seq = [5, 12, 20, 28, 34];
+        el.style.filter = 'url(#anm-melt)';
+        for (var f = 0; f < seq.length; f++) {
+            meltMap.setAttribute('scale', seq[f]);
+            L.innerHTML = f < 2 ? '' : drops.map(function (d) {
+                var y = (f - 1) * d.v;
+                return '<span class="anm-drop" style="left:' + (d.x - d.r) + 'px;top:' + y + 'px;width:' + (2 * d.r) + 'px;height:' + (2.6 * d.r) + 'px;background:' + colr + '"></span>';
+            }).join('');
+            await frames(1);
+        }
+        setPlates(4);
+        el.style.filter = 'url(#anm-plates)';
+        L.innerHTML = '';
+        await frames(1);
+        setPlates(2);
+        await frames(1);
+        el.style.filter = prev;
+        meltMap.setAttribute('scale', 0);
+        L.remove();
+        return true;
+    });
+
+    effect('btnplates', 'button', 3, async function (scope) {
+        var el = pickButton(scope); if (!el) return false;
+        var prev = el.style.filter, seq = [5, 3, 6, 2];
+        for (var i = 0; i < seq.length; i++) { setPlates(seq[i]); el.style.filter = 'url(#anm-plates)'; await frames(1); }
+        el.style.filter = prev;
+        return true;
+    });
+
+    effect('btnglyph', 'button', 3, async function (scope) {
+        var el = pickButton(scope, function (b) {
+            return getComputedStyle(b).display !== 'inline' && /[A-Za-z]{2,}/.test(b.textContent);
+        });
+        if (!el) return false;
+        var nodes = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n;
+        while ((n = w.nextNode())) if (/\S/.test(n.nodeValue)) nodes.push({ n: n, t: n.nodeValue });
+        var r = el.getBoundingClientRect(), pw = el.style.width, pmw = el.style.minWidth;
+        el.style.width = r.width + 'px';
+        el.style.minWidth = r.width + 'px';
+        var prevColor = el.style.color;
+        el.style.color = ink().g;
+        for (var i = 0; i <= 5; i++) {
+            nodes.forEach(function (o) { o.n.nodeValue = scramble(o.t, Math.floor(i * o.t.length / 5)); });
+            await frames(1);
+        }
+        nodes.forEach(function (o) { o.n.nodeValue = o.t; });
+        el.style.width = pw; el.style.minWidth = pmw; el.style.color = prevColor;
+        return true;
+    });
+
+    effect('btnsense', 'button', 3, async function (scope) {
+        var el = pickButton(scope); if (!el) return false;
+        var r = el.getBoundingClientRect(), pad = 22;
+        var L = layer(r, { pad: pad, top: inHeader(el) });
+        var W = r.width + 2 * pad, H = r.height + 2 * pad, col = ink();
+        for (var f = 0; f < 4; f++) {
+            var paths = '';
+            for (var k = -1; k <= 1; k++) {
+                var y = H / 2 + k * (r.height * 0.4);
+                paths += '<path d="' + wavyPath(pad - 3, y, 13, -1, 2.2) + '"/><path d="' + wavyPath(W - pad + 3, y, 13, 1, 2.2) + '"/>';
+            }
+            L.innerHTML = '<svg width="' + W + '" height="' + H + '" fill="none" stroke-linecap="round">' +
+                '<g stroke="' + col.c + '" stroke-width="1.5" transform="translate(1.5,1)">' + paths + '</g>' +
+                '<g stroke="' + col.ink + '" stroke-width="1.5">' + paths + '</g></svg>';
+            await frames(2);
+        }
+        L.remove();
+        return true;
+    });
+
     effect('kirby', 'gutter', 3, async function () {
         var main = document.querySelector('main');
         if (!main) return false;
@@ -1580,13 +1670,208 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    effect('pagecells', 'page', 0, async function () {
+    var UNIVERSES = ['anm-u-noir', 'anm-u-2099', 'anm-u-matrix', 'anm-u-pop'];
+
+    function otherUniverseCopy() {
+        var src = document.body, copy = src.cloneNode(true), pairs = [];
+        var wo = document.createTreeWalker(src, NodeFilter.SHOW_ELEMENT), wc = document.createTreeWalker(copy, NodeFilter.SHOW_ELEMENT);
+        var o = wo.currentNode, c = wc.currentNode;
+        while (o && c) {
+            if (o.scrollTop || o.scrollLeft) pairs.push([o, c]);
+            o = wo.nextNode(); c = wc.nextNode();
+        }
+        copy.querySelectorAll('script, #anm-defs, .anm-layer, .anm-panel, .anm-rift, #particle-life').forEach(function (n) { n.remove(); });
+        copy.setAttribute('inert', '');
+        copy.classList.add('anm-rift-body');
+        return { el: copy, pairs: pairs };
+    }
+
+    function riftOutline(pts, half) {
+        var left = [], right = [];
+        for (var i = 0; i < pts.length; i++) {
+            var a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+            var dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
+            var nx = -dy / len, ny = dx / len, h = half[i];
+            left.push([pts[i][0] + nx * h, pts[i][1] + ny * h]);
+            right.push([pts[i][0] - nx * h, pts[i][1] - ny * h]);
+        }
+        return { left: left, right: right };
+    }
+
+    function ptsAttr(list) { return list.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' '); }
+
+    function nearestOnPath(pts, x, y) {
+        var best = { d: Infinity, x: pts[0][0], y: pts[0][1], along: 0 };
+        for (var i = 1; i < pts.length; i++) {
+            var ax = pts[i - 1][0], ay = pts[i - 1][1], bx = pts[i][0] - ax, by = pts[i][1] - ay;
+            var t = Math.max(0, Math.min(1, ((x - ax) * bx + (y - ay) * by) / (bx * bx + by * by || 1)));
+            var px = ax + bx * t, py = ay + by * t, d = Math.hypot(x - px, y - py);
+            if (d < best.d) best = { d: d, x: px, y: py, along: (i - 1 + t) / (pts.length - 1) };
+        }
+        return best;
+    }
+
+    function riftEdges(o, pts, amount, col, core) {
+        var edges = ptsAttr(o.left) + ' ' + ptsAttr(o.right.slice().reverse()) + ' ' + ptsAttr([o.left[0]]);
+        var g = '<polygon points="' + edges + '" fill="none" stroke="' + col.c + '" stroke-width="2.2" stroke-linejoin="bevel" transform="translate(2.5,0.5)"/>' +
+            '<polygon points="' + edges + '" fill="none" stroke="' + col.m + '" stroke-width="2.2" stroke-linejoin="bevel" transform="translate(-2.5,-0.5)"/>' +
+            '<polygon points="' + edges + '" fill="none" stroke="' + core + '" stroke-width="1.6" stroke-linejoin="bevel"/>';
+        var pal = [col.c, col.m, col.y, core, col.ink];
+        for (var k = 0; k < 16 * amount + 2; k++) {
+            var i = irand(2, pts.length - 3), side = chance(0.5) ? o.left : o.right;
+            var p = side[i], q = pts[i], dx = p[0] - q[0], dy = p[1] - q[1], d = Math.hypot(dx, dy) || 1;
+            var out = rand(3, 10 + 26 * amount), sz = rand(3, 9);
+            var x = p[0] + dx / d * out + rand(-6, 6), y = p[1] + dy / d * out + rand(-6, 6);
+            g += '<rect x="' + (x - sz / 2).toFixed(1) + '" y="' + (y - sz / 2).toFixed(1) + '" width="' + sz.toFixed(1) + '" height="' + sz.toFixed(1) + '" fill="' + pick(pal) + '" transform="rotate(' + irand(0, 90) + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"/>';
+        }
+        if (amount > 0.3) {
+            for (var b = 0; b < 3; b++) {
+                var j = irand(2, pts.length - 3), s2 = chance(0.5) ? o.left : o.right, p0 = s2[j], c0 = pts[j];
+                var ang = Math.atan2(p0[1] - c0[1], p0[0] - c0[0]) + rand(-0.7, 0.7), len = rand(18, 60);
+                var bolt = jagged(p0[0], p0[1], p0[0] + Math.cos(ang) * len, p0[1] + Math.sin(ang) * len, 3);
+                g += '<polyline points="' + ptsAttr(bolt) + '" fill="none" stroke="' + pick([col.y, col.c, core]) + '" stroke-width="1.5" stroke-linejoin="bevel"/>';
+            }
+        }
+        return g;
+    }
+
+    function wordsUnder(pts, radius, cap) {
+        var found = [];
+        visibleBlocks(TEXT_BLOCKS, undefined, false).forEach(function (el) {
+            textNodes(el).forEach(function (node) {
+                var re = /\S+/g, m, hits = [];
+                while ((m = re.exec(node.nodeValue))) {
+                    var range = document.createRange();
+                    range.setStart(node, m.index);
+                    range.setEnd(node, m.index + m[0].length);
+                    var rects = range.getClientRects();
+                    if (rects.length !== 1) continue;
+                    var r = rects[0];
+                    if (r.bottom < topInset() || r.top > innerHeight) continue;
+                    var near = nearestOnPath(pts, r.left + r.width / 2, r.top + r.height / 2);
+                    if (near.d < radius + r.width / 2) hits.push({ range: range, el: el, near: near });
+                }
+                for (var i = hits.length - 1; i >= 0; i--) found.push(hits[i]);
+            });
+        });
+        return found.slice(0, cap);
+    }
+
+    effect('rift', 'rift', 5, async function () {
+        var W = innerWidth, H = innerHeight, col = ink(), modal = openModal();
+        var a = rand(0, Math.PI), L = rand(0.55, 0.85) * Math.hypot(W, H) * 0.6;
+        var cx = rand(0.3, 0.7) * W, cy = rand(0.35, 0.7) * H;
+        var pts = jagged(cx - Math.cos(a) * L / 2, cy - Math.sin(a) * L / 2, cx + Math.cos(a) * L / 2, cy + Math.sin(a) * L / 2, 5);
+        var noise = pts.map(function () { return rand(0.55, 1); });
+        var maxW = rand(34, 58), core = isLight() ? col.ink : '#ffffff';
+
+        var L0 = document.createElement('div');
+        L0.className = 'anm-rift';
+        L0.setAttribute('aria-hidden', 'true');
+        if (modal) L0.style.zIndex = '20002';
+        var inner = document.createElement('div');
+        var uni = pick(UNIVERSES);
+        inner.className = 'anm-rift-in ' + uni;
+        var world = document.createElement('div');
+        world.className = 'anm-rift-world';
+        var holder = document.createElement('div');
+        holder.className = 'anm-rift-holder';
+        holder.style.top = (-scrollY) + 'px';
+        holder.style.width = document.documentElement.clientWidth + 'px';
+        holder.style.transform = 'translate(' + irand(-14, 14) + 'px,' + irand(-8, 8) + 'px) scale(1.04)';
+        var copy = otherUniverseCopy();
+        holder.appendChild(copy.el);
+        var tex = document.createElement('div');
+        tex.className = 'anm-rift-tex';
+        world.appendChild(holder);
+        inner.appendChild(world);
+        inner.appendChild(tex);
+        var svgNS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('width', W); svg.setAttribute('height', H);
+        L0.appendChild(inner);
+        L0.appendChild(svg);
+        inner.style.clipPath = 'polygon(0 0, 0 0, 0 0)';
+        document.body.appendChild(L0);
+        copy.pairs.forEach(function (p) { p[1].scrollTop = p[0].scrollTop; p[1].scrollLeft = p[0].scrollLeft; });
+        var oh = document.querySelector('header'), ch = copy.el.querySelector('header');
+        if (oh && ch) ch.style.transform = 'translateY(' + (oh.getBoundingClientRect().top - ch.getBoundingClientRect().top) + 'px)';
+
+        var flyColor = { 'anm-u-noir': col.ink, 'anm-u-2099': col.c, 'anm-u-matrix': col.g, 'anm-u-pop': col.m }[uni];
+        var flyers = [];
+        var T = [0, 0.62, 1.05, 1], S = [1.35, 1.12, 0.97, 1], M = [4, 2, 1, 0];
+
+        function launch() {
+            flyers = wordsUnder(pts, maxW * 0.9, 80).map(function (t) {
+                var h = wrap(t, 'anm-rift-hidden');
+                if (!h) return null;
+                var r = h.getBoundingClientRect(), tx = r.left + r.width / 2, ty = r.top + r.height / 2;
+                var el = document.createElement('span');
+                el.className = 'anm-flyer';
+                el.textContent = h.dataset.orig;
+                copyFont(h, el);
+                el.style.left = r.left + 'px';
+                el.style.top = r.top + 'px';
+                el.style.color = flyColor;
+                el.style.zIndex = modal ? '20003' : '131';
+                el.style.display = 'none';
+                document.body.appendChild(el);
+                return { h: h, el: el, dx: t.near.x - tx, dy: t.near.y - ty, rot: rand(-12, 12), start: 5 + Math.round(t.near.along * 3), done: false };
+            }).filter(Boolean);
+        }
+
+        function stepFlyers(f) {
+            flyers.forEach(function (o) {
+                var k = f - o.start;
+                if (o.done || k < 0) return;
+                if (k >= T.length) {
+                    unwrap(o.h); o.el.remove(); o.done = true;
+                    return;
+                }
+                var t = T[k];
+                o.el.style.display = '';
+                o.el.style.transform = 'translate(' + (o.dx * (1 - t)).toFixed(1) + 'px,' + (o.dy * (1 - t)).toFixed(1) + 'px) rotate(' + (o.rot * Math.max(0, 1 - t)).toFixed(1) + 'deg) scale(' + S[k] + ')';
+                o.el.style.textShadow = M[k] ? (M[k] + 'px 0 ' + col.c + ', ' + (-M[k]) + 'px 0 ' + col.m) : 'none';
+            });
+        }
+
+        var open = [0.12, 0.4, 0.75, 1, 0.92, 1, 0.7, 0.42, 0.16, 0.04];
+        try {
+            for (var f = 0; f <= Math.max(open.length, flyers.reduce(function (m, o) { return Math.max(m, o.start + T.length); }, 0)); f++) {
+                if (f === 2) launch();
+                if (f < open.length) {
+                    var half = pts.map(function (p, i) {
+                        var t = i / (pts.length - 1);
+                        return maxW * open[f] * Math.pow(Math.sin(Math.PI * t), 0.7) * noise[i] * rand(0.85, 1.15);
+                    });
+                    var o = riftOutline(pts, half);
+                    inner.style.clipPath = 'polygon(' + o.left.concat(o.right.slice().reverse()).map(function (p) { return p[0].toFixed(1) + 'px ' + p[1].toFixed(1) + 'px'; }).join(',') + ')';
+                    inner.classList.toggle('anm-rift-flash', f === 3);
+                    var g = riftEdges(o, pts, open[f], col, core);
+                    svg.innerHTML = g;
+                } else if (f === open.length) {
+                    inner.style.clipPath = 'polygon(0 0, 0 0, 0 0)';
+                    svg.innerHTML = '<polyline points="' + ptsAttr(pts) + '" fill="none" stroke="' + core + '" stroke-width="1.2"/>' +
+                        '<polyline points="' + ptsAttr(pts) + '" fill="none" stroke="' + col.c + '" stroke-width="1" transform="translate(1.5,0)"/>';
+                } else {
+                    svg.innerHTML = '';
+                }
+                stepFlyers(f);
+                await frames(1);
+            }
+        } finally {
+            flyers.forEach(function (o) { if (!o.done) { unwrap(o.h); o.el.remove(); } });
+            L0.remove();
+        }
+        return true;
+    });
+
+    effect('pagecells', 'page', 3, async function () {
         if (!document.startViewTransition) return false;
         await viewTransition(function () { }, cellFrames(5));
         return true;
-    }, { big: true });
+    });
 
-    effect('pagedejavu', 'page', 0, async function () {
+    effect('pagedejavu', 'page', 3, async function () {
         if (!document.startViewTransition) return false;
         var kf = [1, 1, 0, 0, 1, 0].map(function (on) {
             return { opacity: on ? 0.55 : 0, transform: 'translate(10px,-2px)', filter: 'hue-rotate(95deg) saturate(2)', easing: 'steps(1, end)' };
@@ -1594,9 +1879,518 @@ document.addEventListener('DOMContentLoaded', () => {
         kf.push({ opacity: 0 });
         await viewTransition(function () { }, kf);
         return true;
-    }, { big: true });
+    });
 
-    var plateOffsets = [];
+    function copiedWord(b) {
+        if (reduced || disabled()) return;
+        var r = b.getBoundingClientRect(), col = ink();
+        var L = layer({ left: r.left, top: r.top - 30, width: r.width, height: 30 }, { cls: 'anm-copied', top: true });
+        var w = document.createElement('span');
+        w.className = 'anm-sound';
+        w.textContent = 'COPIED!';
+        w.style.setProperty('--anm-plate', col.m);
+        L.appendChild(w);
+        var sc = [0.5, 1.2, 1, 1, 1, 0.85], ty = [6, -2, -4, -5, -6, -8];
+        (async function () {
+            for (var i = 0; i < sc.length; i++) {
+                w.style.transform = 'translateY(' + ty[i] + 'px) rotate(-8deg) scale(' + sc[i] + ')';
+                await sleep(i < 2 ? 70 : 110);
+            }
+            L.remove();
+        })();
+    }
+    document.addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('.copy-code-btn');
+        if (b) copiedWord(b);
+    }, true);
+
+    function pathTo(el, root) {
+        var path = [];
+        while (el && el !== root) { path.unshift(Array.prototype.indexOf.call(el.parentNode.children, el)); el = el.parentNode; }
+        return path;
+    }
+    function follow(root, path) {
+        var el = root;
+        for (var i = 0; i < path.length && el; i++) el = el.children[path[i]];
+        return el;
+    }
+
+    function pageCopy() {
+        var src = document.body, copy = src.cloneNode(true), scrolls = [], pinned = [];
+        var wo = document.createTreeWalker(src, NodeFilter.SHOW_ELEMENT), wc = document.createTreeWalker(copy, NodeFilter.SHOW_ELEMENT);
+        var o = wo.currentNode, c = wc.currentNode;
+        while (o && c) {
+            if (o.scrollTop || o.scrollLeft) scrolls.push([o, c]);
+            o = wo.nextNode(); c = wc.nextNode();
+        }
+        src.querySelectorAll('body > *, body > * > *, body > * > * > *, header, nav, aside, .pw-modal, [class*="pl-"]').forEach(function (el) {
+            var pos = getComputedStyle(el).position;
+            if (pos === 'fixed' || pos === 'sticky') {
+                var twin = follow(copy, pathTo(el, src));
+                if (twin) pinned.push([el, twin]);
+            }
+        });
+        var gl = document.getElementById('particle-life'), glTwin = gl && follow(copy, pathTo(gl, src));
+        if (gl && glTwin && document.body.classList.contains('immersive-mode')) {
+            var c2 = document.createElement('canvas');
+            c2.width = gl.width; c2.height = gl.height;
+            try { c2.getContext('2d').drawImage(gl, 0, 0); } catch (e) { }
+            c2.style.cssText = getComputedStyle(gl).cssText || '';
+            c2.style.position = 'fixed'; c2.style.left = '0'; c2.style.top = '0';
+            c2.style.width = '100vw'; c2.style.height = '100vh'; c2.style.zIndex = '10';
+            glTwin.replaceWith(c2);
+        }
+        copy.querySelectorAll('script, #anm-defs, .anm-layer, .anm-panel, .anm-rift, .anm-worm' + (document.body.classList.contains('immersive-mode') ? '' : ', #particle-life')).forEach(function (n) { n.remove(); });
+        copy.setAttribute('inert', '');
+        copy.classList.add('anm-rift-body');
+        return {
+            el: copy,
+            finish: function () {
+                scrolls.forEach(function (p) { p[1].scrollTop = p[0].scrollTop; p[1].scrollLeft = p[0].scrollLeft; });
+                pinned.forEach(function (p) {
+                    if (!p[1].isConnected) return;
+                    var a = p[0].getBoundingClientRect(), b = p[1].getBoundingClientRect();
+                    var dx = a.left - b.left, dy = a.top - b.top;
+                    if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) p[1].style.translate = dx + 'px ' + dy + 'px';
+                });
+            }
+        };
+    }
+
+    function easeIn(u) { return u * u * u; }
+    function easeOut(u) { return 1 - Math.pow(1 - u, 3); }
+    function easeInOut(u) { return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; }
+    function clamp01(u) { return Math.max(0, Math.min(1, u)); }
+    function lerp(a, b, u) { return a + (b - a) * u; }
+
+    function tracePoly(ctx, poly, dx, dy) {
+        ctx.beginPath();
+        poly.forEach(function (p, i) { if (i) ctx.lineTo(p[0] + (dx || 0), p[1] + (dy || 0)); else ctx.moveTo(p[0] + (dx || 0), p[1] + (dy || 0)); });
+        ctx.closePath();
+    }
+
+    function edgeFx(ctx, poly, amount, core, pal) {
+        ctx.lineJoin = 'bevel';
+        [[pal[0], 2.5, 0.5], [pal[1], -2.5, -0.5], [core, 0, 0]].forEach(function (s, i) {
+            tracePoly(ctx, poly, s[1], s[2]);
+            ctx.strokeStyle = s[0]; ctx.lineWidth = i === 2 ? 1.7 : 2.4;
+            ctx.stroke();
+        });
+        var cols = pal.concat([core]);
+        for (var k = 0; k < 22 * amount + 3; k++) {
+            var p = poly[irand(0, poly.length - 1)], sz = rand(3, 10);
+            ctx.save();
+            ctx.translate(p[0] + rand(-22, 22) * amount, p[1] + rand(-22, 22) * amount);
+            ctx.rotate(rand(0, Math.PI / 2));
+            ctx.fillStyle = pick(cols);
+            ctx.fillRect(-sz / 2, -sz / 2, sz, sz);
+            ctx.restore();
+        }
+        if (amount > 0.3) {
+            for (var b = 0; b < 4; b++) {
+                var q = poly[irand(0, poly.length - 1)], ang = rand(0, Math.PI * 2), len = rand(20, 70);
+                var bolt = jagged(q[0], q[1], q[0] + Math.cos(ang) * len, q[1] + Math.sin(ang) * len, 3);
+                ctx.beginPath();
+                bolt.forEach(function (p, i) { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); });
+                ctx.strokeStyle = pick([pal[2], pal[0], core]); ctx.lineWidth = 1.6;
+                ctx.stroke();
+            }
+        }
+    }
+
+    var UNIVERSES = {
+        spider: { bg: '#05060b', c: ['#29f0ff', '#ff2bd6', '#ffe14a', '#f4f6f9'] },
+        noir: { bg: '#0b0b0b', c: ['#f2f2f2', '#7d7d7d', '#ff3b30', '#ffffff'] },
+        '2099': { bg: '#03111c', c: ['#00e5ff', '#ff7a1a', '#1f6bff', '#e8fbff'] },
+        matrix: { bg: '#010a04', c: ['#39ff6a', '#14b83c', '#c8ffd6', '#7dff9e'] },
+        pop: { bg: '#fff1d0', c: ['#e8202a', '#1a4bd8', '#f5b800', '#111111'] },
+        punk: { bg: '#12001a', c: ['#ff4d8d', '#ff9f1c', '#8a3dff', '#fff1f8'] }
+    };
+    var SHAPES = ['rings', 'poly', 'grid', 'star', 'panels'];
+    var TEARS = ['crack', 'star', 'portal'];
+    var EXITS = ['iris', 'shatter', 'slit', 'panels', 'star'];
+    var SOUNDS = ['WHOOSH!', 'ZOOM!', 'VWOOM!', 'THWIP!', 'KRAKA!', 'FWOOSH!', 'BWAMP!'];
+    var RAIN = '0123456789ABCDEFアイウエオカキクケコサシスセソタチツテト';
+
+    function wormPlan() {
+        var prev = {};
+        try { prev = JSON.parse(sessionStorage.getItem('anomaly-worm') || '{}'); } catch (e) { }
+        function fresh(list, old) { var o = list.filter(function (x) { return x !== old; }); return pick(o.length ? o : list); }
+        var v = { uni: fresh(Object.keys(UNIVERSES), prev.uni), shape: fresh(SHAPES, prev.shape), tear: fresh(TEARS, prev.tear), exit: fresh(EXITS, prev.exit) };
+        try { sessionStorage.setItem('anomaly-worm', JSON.stringify(v)); } catch (e) { }
+        v.pal = UNIVERSES[v.uni];
+        v.D = rand(0.9, 1.2);
+        v.sides = irand(3, 8);
+        v.spin = rand(0.0002, 0.0012) * (chance(0.5) ? 1 : -1);
+        v.twist = rand(0.3, 2.5) * (chance(0.5) ? 1 : -1);
+        v.amp = rand(0.03, 0.14);
+        v.freq = [rand(0.8, 2.2), rand(0.8, 2.2)];
+        v.cork = chance(0.3);
+        v.rings = irand(18, 34);
+        v.streaks = irand(60, 220);
+        v.decor = v.uni === 'matrix' ? 'rain' : pick(['glyphs', 'glyphs', 'words', 'none']);
+        v.roll = rand(5, 25) * (chance(0.5) ? 1 : -1) * (chance(0.2) ? 3.5 : 1);
+        v.zoom = rand(4, 8);
+        v.flashes = [];
+        for (var i = irand(0, 3); i > 0; i--) v.flashes.push({ at: rand(0.1, 0.85), len: rand(50, 110), col: pick(v.pal.c) });
+        v.lurch = chance(0.4) ? rand(0.3, 0.6) : -1;
+        return v;
+    }
+
+    function makeTunnel(W, H, v) {
+        var P = v.pal.c, text = (document.querySelector('main') || document.body).textContent.replace(/\s+/g, '');
+        if (text.length < 20) text = GLYPHS;
+        var streaks = [], decor = [], panels = [];
+        for (var i = 0; i < v.streaks; i++) streaks.push({ a: rand(0, Math.PI * 2), z: Math.random(), v: rand(0.7, 1.4), c: pick([P[3], P[3], P[0], P[1], P[2]]) });
+        var nd = v.decor === 'words' ? 9 : v.decor === 'rain' ? 34 : v.decor === 'glyphs' ? 46 : 0;
+        for (var j = 0; j < nd; j++) {
+            var s = v.decor === 'words' ? pick(SOUNDS) : v.decor === 'rain' ? Array.from({ length: irand(4, 9) }, function () { return RAIN[irand(0, RAIN.length - 1)]; }).join('') : text[irand(0, text.length - 1)];
+            decor.push({ a: rand(0, Math.PI * 2), z: Math.random(), v: rand(0.6, 1.1), s: s, r: rand(-1, 1), c: pick(P) });
+        }
+        if (v.shape === 'panels') for (var q = 0; q < 26; q++) panels.push({ a: rand(0, Math.PI * 2), z: Math.random(), v: rand(0.8, 1.2), w: rand(0.5, 1.2), h: rand(0.4, 0.9), r: rand(-0.3, 0.3), c: pick(P.slice(0, 3)) });
+        var base = Math.min(W, H) * 0.035, diag = Math.hypot(W, H);
+        var nv = v.shape === 'grid' ? 4 : v.shape === 'star' ? v.sides * 2 : v.sides;
+        function persp(z) { return base / Math.max(0.025, 1.04 - z); }
+        function verts(c, r, rot) {
+            var out = [];
+            for (var k = 0; k < nv; k++) {
+                var ang = rot + k / nv * Math.PI * 2, rr = v.shape === 'star' && k % 2 ? r * 0.72 : r;
+                out.push([c[0] + Math.cos(ang) * rr, c[1] + Math.sin(ang) * rr]);
+            }
+            return out;
+        }
+        return function draw(ctx, time, phase, ox, oy) {
+            var tt = time * 0.001;
+            function centre(z) {
+                var k = 1 - z;
+                if (v.cork) return [ox + Math.cos(tt * 2.2 + z * 6 * v.freq[0]) * W * v.amp * k * 1.3, oy + Math.sin(tt * 2.2 + z * 6 * v.freq[0]) * H * v.amp * k * 1.3];
+                return [ox + Math.sin(tt * 1.6 * v.freq[0] + z * 4.2) * W * v.amp * k, oy + Math.cos(tt * 1.2 * v.freq[1] + z * 3.1) * H * v.amp * k];
+            }
+            ctx.fillStyle = v.pal.bg;
+            ctx.fillRect(0, 0, W, H);
+            var N = v.rings, ringList = [];
+            for (var k = N - 1; k >= 0; k--) {
+                var z = (k / N + phase) % 1, r = persp(z), c = centre(z), rot = time * v.spin + z * v.twist;
+                if (r > diag * 1.2) continue;
+                if (v.shape === 'panels' && k % 4) continue;
+                ctx.globalAlpha = Math.min(1, z * 1.8) * (v.shape === 'panels' ? 0.45 : 1);
+                ctx.strokeStyle = P[k % 4];
+                if (k % 2) { ctx.setLineDash([Math.max(1, r * 0.02), Math.max(3, r * 0.06)]); ctx.lineCap = 'round'; ctx.lineWidth = 1 + z * z * 14; }
+                else { ctx.setLineDash([]); ctx.lineWidth = 0.6 + z * 2.4; }
+                if (v.shape === 'rings' || v.shape === 'panels') {
+                    ctx.beginPath();
+                    ctx.ellipse(c[0], c[1], r, r * 0.92, rot, 0, Math.PI * 2);
+                } else {
+                    var vs = verts(c, r, rot);
+                    ringList.push({ z: z, vs: vs });
+                    tracePoly(ctx, vs);
+                }
+                ctx.stroke();
+            }
+            ctx.setLineDash([]);
+            if (v.shape === 'grid' || v.shape === 'poly') {
+                ringList.sort(function (a, b) { return a.z - b.z; });
+                ctx.strokeStyle = P[0];
+                for (var m = 1; m < ringList.length; m++) {
+                    var A = ringList[m - 1], B = ringList[m];
+                    ctx.globalAlpha = Math.min(0.7, B.z);
+                    ctx.lineWidth = 0.5 + B.z * 1.5;
+                    ctx.beginPath();
+                    for (var e = 0; e < A.vs.length; e++) { ctx.moveTo(A.vs[e][0], A.vs[e][1]); ctx.lineTo(B.vs[e][0], B.vs[e][1]); }
+                    ctx.stroke();
+                }
+            }
+            panels.forEach(function (p) {
+                var z = (p.z + phase * p.v) % 1;
+                if (z < 0.15) return;
+                var c = centre(z), R = persp(z) * 1.05, sz = persp(z) * 0.55;
+                ctx.save();
+                ctx.globalAlpha = Math.min(1, (z - 0.15) * 3);
+                ctx.translate(c[0] + Math.cos(p.a) * R, c[1] + Math.sin(p.a) * R);
+                ctx.rotate(p.a + Math.PI / 2 + p.r);
+                ctx.fillStyle = P[3];
+                ctx.fillRect(-sz * p.w / 2 + 4, -sz * p.h / 2 + 4, sz * p.w, sz * p.h);
+                ctx.fillStyle = p.c;
+                ctx.fillRect(-sz * p.w / 2, -sz * p.h / 2, sz * p.w, sz * p.h);
+                ctx.strokeStyle = v.pal.bg; ctx.lineWidth = 1 + z * 4;
+                ctx.strokeRect(-sz * p.w / 2, -sz * p.h / 2, sz * p.w, sz * p.h);
+                ctx.restore();
+            });
+            streaks.forEach(function (s) {
+                var z = (s.z + phase * s.v) % 1, z2 = Math.min(0.995, z + 0.03 + 0.05 * z);
+                var c1 = centre(z), c2 = centre(z2), r1 = persp(z) * 1.25, r2 = persp(z2) * 1.25;
+                ctx.globalAlpha = Math.min(1, z * 1.5);
+                ctx.strokeStyle = s.c;
+                ctx.lineWidth = 0.6 + z * 2;
+                ctx.beginPath();
+                ctx.moveTo(c1[0] + Math.cos(s.a) * r1, c1[1] + Math.sin(s.a) * r1);
+                ctx.lineTo(c2[0] + Math.cos(s.a) * r2, c2[1] + Math.sin(s.a) * r2);
+                ctx.stroke();
+            });
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            decor.forEach(function (g) {
+                var z = (g.z + phase * g.v) % 1;
+                if (z < 0.25) return;
+                var c = centre(z), r = persp(z) * 0.9, size = v.decor === 'words' ? 8 + z * z * 90 : v.decor === 'rain' ? 5 + z * z * 34 : 6 + z * z * 70;
+                ctx.save();
+                ctx.globalAlpha = Math.min(1, (z - 0.25) * 2.5);
+                ctx.translate(c[0] + Math.cos(g.a) * r, c[1] + Math.sin(g.a) * r);
+                if (v.decor === 'rain') {
+                    ctx.rotate(g.a - Math.PI / 2);
+                    ctx.font = '600 ' + Math.round(size) + 'px "JetBrains Mono", monospace';
+                    for (var ci = 0; ci < g.s.length; ci++) {
+                        ctx.fillStyle = ci === 0 ? P[2] : P[ci % 2];
+                        ctx.globalAlpha = Math.min(1, (z - 0.25) * 2.5) * (1 - ci / g.s.length * 0.8);
+                        ctx.fillText(g.s[ci], 0, ci * size * 1.1);
+                    }
+                } else if (v.decor === 'words') {
+                    ctx.rotate(g.r * 0.5);
+                    ctx.font = '900 ' + Math.round(size) + 'px Impact, "Arial Black", sans-serif';
+                    ctx.lineWidth = Math.max(2, size * 0.12);
+                    ctx.strokeStyle = v.pal.bg;
+                    ctx.strokeText(g.s, size * 0.06, size * 0.06);
+                    ctx.fillStyle = g.c;
+                    ctx.fillText(g.s, 0, 0);
+                } else {
+                    ctx.rotate(g.r * z * 2);
+                    ctx.fillStyle = g.c;
+                    ctx.font = '600 ' + Math.round(size) + 'px "JetBrains Mono", monospace';
+                    ctx.fillText(g.s, 0, 0);
+                }
+                ctx.restore();
+            });
+            ctx.globalAlpha = 1;
+            var cc = centre(0);
+            for (var y = -5; y <= 5; y++) for (var x = -5; x <= 5; x++) {
+                var d = Math.hypot(x, y);
+                if (d > 5) continue;
+                ctx.fillStyle = d < 2.5 ? P[3] : P[2];
+                ctx.beginPath();
+                ctx.arc(cc[0] + x * 7, cc[1] + y * 7, Math.max(0.4, 3.2 - d * 0.6), 0, Math.PI * 2);
+                ctx.fill();
+            }
+        };
+    }
+
+    function makeTear(type, O, diag) {
+        if (type === 'crack') {
+            var a = rand(-0.6, 0.6) + (chance(0.5) ? 0 : Math.PI / 2), L = diag * rand(0.45, 0.7);
+            var line = jagged(O[0] - Math.cos(a) * L / 2, O[1] - Math.sin(a) * L / 2, O[0] + Math.cos(a) * L / 2, O[1] + Math.sin(a) * L / 2, 5);
+            var noise = line.map(function () { return rand(0.55, 1); });
+            return function (grow, open) {
+                var pts = line.map(function (p) { return [O[0] + (p[0] - O[0]) * grow, O[1] + (p[1] - O[1]) * grow]; });
+                var o = riftOutline(pts, pts.map(function (p, i) { return open * Math.pow(Math.sin(Math.PI * i / (pts.length - 1)), 0.6) * noise[i]; }));
+                return o.left.concat(o.right.slice().reverse());
+            };
+        }
+        if (type === 'star') {
+            var n = irand(3, 6), off = rand(0, Math.PI * 2), rays = [];
+            for (var i = 0; i < n; i++) rays.push({ a: off + (i + rand(-0.3, 0.3)) / n * Math.PI * 2, L: diag * rand(0.2, 0.42), j1: rand(-0.25, 0.25), j2: rand(-0.25, 0.25) });
+            rays.sort(function (p, q) { return p.a - q.a; });
+            return function (grow, open) {
+                var poly = [], inner = open * 0.9 + 1.5;
+                rays.forEach(function (r, k) {
+                    var nx = rays[(k + 1) % n], mid = (r.a + (nx.a < r.a ? nx.a + Math.PI * 2 : nx.a)) / 2;
+                    var tipR = r.L * grow + open * 2.2;
+                    var tip = [O[0] + Math.cos(r.a) * tipR, O[1] + Math.sin(r.a) * tipR];
+                    var m1 = [O[0] + Math.cos(r.a + r.j1 * 0.4) * tipR * 0.5, O[1] + Math.sin(r.a + r.j1 * 0.4) * tipR * 0.5];
+                    var m2 = [O[0] + Math.cos(r.a + r.j2 * 0.4) * tipR * 0.55, O[1] + Math.sin(r.a + r.j2 * 0.4) * tipR * 0.55];
+                    poly.push(m1, tip, m2, [O[0] + Math.cos(mid) * inner, O[1] + Math.sin(mid) * inner]);
+                });
+                return poly;
+            };
+        }
+        var pts = 44, nz = [];
+        for (var k = 0; k < pts; k++) nz.push(rand(0.75, 1.25));
+        return function (grow, open) {
+            var R = grow * diag * 0.09 + open, poly = [];
+            for (var q = 0; q < pts; q++) {
+                var ang = q / pts * Math.PI * 2, rr = R * nz[q] * (q % 2 ? 0.9 : 1);
+                poly.push([O[0] + Math.cos(ang) * rr, O[1] + Math.sin(ang) * rr]);
+            }
+            return poly;
+        };
+    }
+
+    function makeExit(type, C, W, H) {
+        var diag = Math.hypot(W, H);
+        if (type === 'panels') {
+            var cols = irand(2, 4), rows = irand(2, 3), slant = rand(-0.12, 0.12) * W, list = [];
+            for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) {
+                var x0 = c / cols * W, x1 = (c + 1) / cols * W, y0 = r / rows * H, y1 = (r + 1) / rows * H, g = 5;
+                var s0 = slant * (y0 / H - 0.5), s1 = slant * (y1 / H - 0.5);
+                list.push([[x0 + s0 + g, y0 + g], [x1 + s0 - g, y0 + g], [x1 + s1 - g, y1 - g], [x0 + s1 + g, y1 - g]]);
+            }
+            for (var i = list.length - 1; i > 0; i--) { var j = irand(0, i), t = list[i]; list[i] = list[j]; list[j] = t; }
+            return function (u) { return list.slice(0, Math.ceil(u * list.length * 1.1)); };
+        }
+        if (type === 'slit') {
+            var a = pick([0, Math.PI / 2, rand(-0.5, 0.5)]), L = diag * 0.62, segs = 26, jit = [];
+            for (var s = 0; s <= segs * 2; s++) jit.push(rand(0.85, 1.15));
+            return function (u) {
+                var h = easeOut(u) * diag * 0.75, poly = [];
+                for (var k = 0; k <= segs; k++) {
+                    var x = -L + 2 * L * k / segs, hh = h * Math.sqrt(Math.max(0, 1 - (x / L) * (x / L))) * jit[k];
+                    poly.push([C[0] + Math.cos(a) * x - Math.sin(a) * hh, C[1] + Math.sin(a) * x + Math.cos(a) * hh]);
+                }
+                for (var k2 = segs; k2 >= 0; k2--) {
+                    var x2 = -L + 2 * L * k2 / segs, h2 = h * Math.sqrt(Math.max(0, 1 - (x2 / L) * (x2 / L))) * jit[segs + k2];
+                    poly.push([C[0] + Math.cos(a) * x2 + Math.sin(a) * h2, C[1] + Math.sin(a) * x2 - Math.cos(a) * h2]);
+                }
+                return [poly];
+            };
+        }
+        if (type === 'shatter') {
+            var tear = makeTear('crack', C, diag * 1.9);
+            return function (u) { return [tear(1, 6 + easeIn(u) * diag * 0.9)]; };
+        }
+        if (type === 'star') {
+            var n = irand(4, 7), rot0 = rand(0, Math.PI);
+            return function (u) {
+                var R = easeOut(u) * diag * 0.95, poly = [];
+                for (var k = 0; k < n * 2; k++) {
+                    var ang = rot0 + u * 0.8 + k / (n * 2) * Math.PI * 2, rr = k % 2 ? R * 0.42 : R;
+                    poly.push([C[0] + Math.cos(ang) * rr, C[1] + Math.sin(ang) * rr]);
+                }
+                return [poly];
+            };
+        }
+        var pts = 48, nz = [];
+        for (var q = 0; q < pts; q++) nz.push(rand(0.88, 1.12));
+        return function (u) {
+            var R = easeOut(u) * diag * 0.62, poly = [];
+            for (var q = 0; q < pts; q++) {
+                var ang = q / pts * Math.PI * 2, rr = R * nz[q] * rand(0.96, 1.04);
+                poly.push([C[0] + Math.cos(ang) * rr, C[1] + Math.sin(ang) * rr]);
+            }
+            return [poly];
+        };
+    }
+
+    window.anomalyRift = function (go) {
+        if (reduced || disabled()) { go(); return; }
+        var W = innerWidth, H = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2), diag = Math.hypot(W, H);
+        var v = wormPlan(), P = v.pal.c, C = [W / 2, H / 2];
+        var core = isLight() ? '#14171a' : '#ffffff';
+        var btn = document.getElementById('immersive-toggle'), br = btn && btn.getBoundingClientRect();
+        var O = br && br.width && chance(0.5) ? [br.left + br.width / 2, br.top + br.height / 2] : [W * rand(0.3, 0.7), H * rand(0.3, 0.7)];
+        var root = document.createElement('div');
+        root.className = 'anm-worm';
+        root.setAttribute('aria-hidden', 'true');
+        function canvas() {
+            var cv = document.createElement('canvas');
+            cv.width = W * dpr; cv.height = H * dpr;
+            cv.style.width = W + 'px'; cv.style.height = H + 'px';
+            var ctx = cv.getContext('2d');
+            ctx.scale(dpr, dpr);
+            return { cv: cv, ctx: ctx };
+        }
+        var tun = canvas(), fx = canvas();
+        var wrap = document.createElement('div');
+        wrap.className = 'anm-worm-page';
+        wrap.style.transformOrigin = O[0] + 'px ' + O[1] + 'px';
+        var holder = document.createElement('div');
+        holder.className = 'anm-rift-holder';
+        holder.style.top = (-scrollY) + 'px';
+        holder.style.width = document.documentElement.clientWidth + 'px';
+        var copy = pageCopy();
+        holder.appendChild(copy.el);
+        wrap.appendChild(holder);
+        root.appendChild(tun.cv);
+        root.appendChild(wrap);
+        root.appendChild(fx.cv);
+        document.body.appendChild(root);
+        copy.finish();
+        document.documentElement.classList.add('anm-warp');
+
+        var tear = makeTear(v.tear, O, diag), exit = makeExit(v.exit, C, W, H), draw = makeTunnel(W, H, v);
+        var D = v.D, T_TEAR = 320 * D, T_PULL = 1000 * D, T_TUN = 1750 * D, T_END = 2350 * D, SWAP = T_PULL + 80 * D;
+        var t0 = performance.now(), last = t0, phase = 0, swapped = false, lines = [], linesAt = -1;
+
+        function speedAt(t) {
+            if (t < T_TEAR) return 0.05;
+            if (t < T_PULL) return 0.05 + 0.9 * easeIn((t - T_TEAR) / (T_PULL - T_TEAR));
+            if (t < T_TUN) {
+                var tu = (t - T_PULL) / (T_TUN - T_PULL), sp = 0.95 + 0.5 * Math.sin(Math.PI * tu);
+                if (v.lurch > 0) sp = sp * (1 - 0.88 * Math.exp(-Math.pow((tu - v.lurch) / 0.07, 2))) + 1.4 * Math.exp(-Math.pow((tu - v.lurch - 0.13) / 0.06, 2));
+                return sp;
+            }
+            return 0.95 - 0.6 * clamp01((t - T_TUN) / (T_END - T_TUN));
+        }
+
+        function frame(now) {
+            var slow = 2.5 / HOLD, t = (now - t0) * slow, dt = Math.min(64, now - last) * slow;
+            last = now;
+            phase += dt * speedAt(t) / 1000;
+            var BF = 1000 / FPS, step = Math.floor(t / BF) * BF;
+            var tc = tun.ctx, fc = fx.ctx;
+            fc.clearRect(0, 0, W, H);
+            var drift = easeInOut(clamp01((t - T_TEAR) / (T_TUN - T_TEAR) * 1.4));
+            var ox = lerp(O[0], C[0], drift), oy = lerp(O[1], C[1], drift);
+
+            if (t < T_PULL) {
+                draw(tc, t, phase, ox, oy);
+                var u = clamp01((t - T_TEAR) / (T_PULL - T_TEAR)), uS = clamp01((step - T_TEAR) / (T_PULL - T_TEAR));
+                var tearU = clamp01((step + BF) / T_TEAR);
+                var s = 1 + (v.zoom - 1) * easeIn(u), rot = v.roll * easeIn(u);
+                var poly = tear(easeOut(tearU), 4 + 22 * tearU + diag * 0.6 * easeIn(uS));
+                wrap.style.transform = 'rotate(' + rot.toFixed(2) + 'deg) scale(' + s.toFixed(3) + ')';
+                wrap.style.clipPath = 'path(evenodd, "M0 0 H' + W + ' V' + H + ' H0 Z M' + poly.map(function (p) { return p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' L') + ' Z")';
+                wrap.style.filter = (Math.floor(step / BF) % 3 === 1 && u > 0.1) ? 'url(#anm-plates)' : '';
+                if (u > 0.1) setPlates(2 + 6 * u);
+                var cr = Math.cos(rot * Math.PI / 180), sr = Math.sin(rot * Math.PI / 180);
+                var screen = poly.map(function (p) {
+                    var x = (p[0] - O[0]) * s, y = (p[1] - O[1]) * s;
+                    return [O[0] + x * cr - y * sr, O[1] + x * sr + y * cr];
+                });
+                edgeFx(fc, screen, Math.min(1, 0.4 + u), core, P);
+                if (u > 0) {
+                    if (step !== linesAt) {
+                        linesAt = step; lines = [];
+                        for (var k = 0; k < 40 + 80 * u; k++) {
+                            var ang = rand(0, Math.PI * 2), r0 = diag * 0.6, r1 = r0 * rand(0.35, 0.8);
+                            lines.push([ox + Math.cos(ang) * r0, oy + Math.sin(ang) * r0, ox + Math.cos(ang) * r1, oy + Math.sin(ang) * r1, rand(0.5, 2.2), chance(0.2) ? pick(P) : null]);
+                        }
+                    }
+                    var lc = isLight() ? 'rgba(20,23,26,0.75)' : 'rgba(244,246,249,0.7)';
+                    lines.forEach(function (l) { fc.strokeStyle = l[5] || lc; fc.lineWidth = l[4]; fc.beginPath(); fc.moveTo(l[0], l[1]); fc.lineTo(l[2], l[3]); fc.stroke(); });
+                }
+            } else {
+                if (wrap.isConnected) wrap.remove();
+                draw(tc, t, phase, ox, oy);
+                var tu = (t - T_PULL) / (T_TUN - T_PULL);
+                v.flashes.forEach(function (f) {
+                    if (tu >= f.at && tu < f.at + f.len / (T_TUN - T_PULL)) {
+                        tc.globalCompositeOperation = 'difference';
+                        tc.fillStyle = f.col;
+                        tc.fillRect(0, 0, W, H);
+                        tc.globalCompositeOperation = 'source-over';
+                    }
+                });
+                if (t >= T_TUN) {
+                    var e = clamp01((step - T_TUN + BF) / (T_END - T_TUN - BF)), holes = exit(e);
+                    tc.globalCompositeOperation = 'destination-out';
+                    holes.forEach(function (h) { tracePoly(tc, h); tc.fill(); });
+                    tc.globalCompositeOperation = 'source-over';
+                    holes.forEach(function (h) { edgeFx(fc, h, v.exit === 'panels' ? 0.15 : 1 - e * 0.6, core, P); });
+                }
+            }
+            if (!swapped && t >= SWAP) {
+                swapped = true;
+                try { go(); } catch (err) { }
+            }
+            if (t < T_END) requestAnimationFrame(frame);
+            else {
+                if (!swapped) { try { go(); } catch (err) { } }
+                root.remove();
+                document.documentElement.classList.remove('anm-warp');
+            }
+        }
+        requestAnimationFrame(frame);
+    };
+
+    var plateOffsets = [], meltMap = null, meltNoise = null;
     function ensureDefs() {
         if (document.getElementById('anm-defs')) return;
         var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -1608,9 +2402,15 @@ document.addEventListener('DOMContentLoaded', () => {
             '<feColorMatrix in="SourceGraphic" values="1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="r"/><feOffset in="r" dx="3" dy="0" result="ro"/>' +
             '<feColorMatrix in="SourceGraphic" values="0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0" result="g"/><feOffset in="g" dx="-2" dy="1" result="go"/>' +
             '<feColorMatrix in="SourceGraphic" values="0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0" result="b"/><feOffset in="b" dx="0" dy="-2" result="bo"/>' +
-            '<feBlend in="ro" in2="go" mode="screen" result="rg"/><feBlend in="rg" in2="bo" mode="screen"/></filter>';
+            '<feBlend in="ro" in2="go" mode="screen" result="rg"/><feBlend in="rg" in2="bo" mode="screen"/></filter>' +
+            '<filter id="anm-melt" x="-15%" y="-10%" width="130%" height="320%" color-interpolation-filters="sRGB">' +
+            '<feTurbulence type="fractalNoise" baseFrequency="0.07 0.012" numOctaves="1" seed="2" result="n"/>' +
+            '<feColorMatrix in="n" values="0 0 0 0 0.5  -0.9 0 0 0 0.55  0 0 0 0 0  0 0 0 0 1" result="m"/>' +
+            '<feDisplacementMap in="SourceGraphic" in2="m" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter>';
         document.body.appendChild(s);
         plateOffsets = s.querySelectorAll('feOffset');
+        meltMap = s.querySelector('#anm-melt feDisplacementMap');
+        meltNoise = s.querySelector('#anm-melt feTurbulence');
     }
     function setPlates(a) {
         if (!plateOffsets.length) return;
@@ -1620,7 +2420,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     var last = { scroll: 0, key: 0, pointer: 0 };
-    var running = false, count = 0, startedAt = now(), timer = null;
+    var running = false, count = 0, timer = null;
     var loud = !!document.querySelector('.not-found-page');
     var fast = mode === 'fast' || loud;
     var forced = mode && effects[mode] ? mode : null;
@@ -1629,7 +2429,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function busy() {
         var t = now();
-        if (document.hidden || t - last.scroll < 900 || t - last.key < 1500 || t - last.pointer < 600) return true;
+        if (document.hidden || t - last.scroll < 600 || t - last.key < 1500 || t - last.pointer < 600) return true;
         var sel = window.getSelection && String(window.getSelection());
         if (sel && sel.length) return true;
         var ae = document.activeElement;
@@ -1638,10 +2438,48 @@ document.addEventListener('DOMContentLoaded', () => {
         return false;
     }
 
+    var FAMILY = {
+        misregister: 'split', slice: 'split', dejavu: 'split', plates: 'split', rowslip: 'split', tear: 'split', svgplates: 'split',
+        decode: 'glyph', universe: 'glyph', opcode: 'glyph', numbers: 'glyph', recompile: 'glyph',
+        caption: 'comic', burst: 'comic', sense: 'comic',
+        kirby: 'dots', halftone: 'dots', screen: 'dots',
+        rain: 'code', phosphor: 'code', cells: 'image', tiles: 'image', redraw: 'line', bullettime: 'canvas', rift: 'rift', pagecells: 'page', pagedejavu: 'page',
+        btnmelt: 'melt', btnplates: 'split', btnglyph: 'glyph', btnsense: 'comic'
+    };
+    var recent = [];
+    try { recent = JSON.parse(sessionStorage.getItem('anomaly-recent') || '[]'); } catch (e) { }
+
+    function remember(name) {
+        recent.push(name);
+        if (recent.length > 12) recent.shift();
+        try { sessionStorage.setItem('anomaly-recent', JSON.stringify(recent)); } catch (e) { }
+    }
+
+    function ago(test) {
+        for (var i = recent.length - 1; i >= 0; i--) if (test(recent[i])) return recent.length - 1 - i;
+        return -1;
+    }
+
     function weighted(list) {
-        var total = list.reduce(function (s, e) { return s + e.weight; }, 0), x = Math.random() * total;
-        for (var i = 0; i < list.length; i++) { x -= list[i].weight; if (x <= 0) return list[i]; }
+        var w = list.map(function (e) {
+            var k = ago(function (h) { return h === e.name; });
+            var f = k < 0 ? 1 : Math.min(1, Math.pow((k + 1) / 6, 2));
+            var kf = ago(function (h) { return FAMILY[h] === FAMILY[e.name]; });
+            if (kf === 0) f *= 0.15; else if (kf === 1) f *= 0.5;
+            return e.weight * f;
+        });
+        var total = w.reduce(function (a, b) { return a + b; }, 0), x = Math.random() * total;
+        for (var i = 0; i < list.length; i++) { x -= w[i]; if (x <= 0) return list[i]; }
         return list[list.length - 1];
+    }
+
+    var calm = !!document.querySelector('main.post-page');
+
+    function gap() {
+        var u = 1;
+        for (var i = 0; i < 4; i++) u *= Math.random();
+        if (calm) return Math.min(30000, Math.max(6000, -Math.log(u) * 3750));
+        return Math.min(9000, Math.max(2000, -Math.log(u) * 1000));
     }
 
     async function runEffect(name, scope) {
@@ -1651,41 +2489,37 @@ document.addEventListener('DOMContentLoaded', () => {
         var ok = false;
         try { ok = await e.run(scope); } catch (err) { if (mode) console.warn('[anomaly]', name, err); }
         running = false;
-        if (ok) document.dispatchEvent(new CustomEvent('anomaly', { detail: name }));
+        if (ok && e.ctx === 'page') sessionStorage.setItem('anomaly-page-at', String(Date.now()));
+        if (ok) { remember(name); document.dispatchEvent(new CustomEvent('anomaly', { detail: name })); }
         return ok;
     }
 
     async function fire() {
-        var pool = Object.keys(effects).map(function (k) { return effects[k]; }).filter(function (e) { return e.weight > 0 && hasTarget(e); });
+        var pageReady = Date.now() - (parseInt(sessionStorage.getItem('anomaly-page-at'), 10) || 0) >= (calm ? 90000 : 60000);
+        var pool = Object.keys(effects).map(function (k) { return effects[k]; }).filter(function (e) {
+            return e.weight > 0 && hasTarget(e) && (e.ctx !== 'page' || pageReady);
+        });
         if (forced) return runEffect(forced);
-        var bigDone = sessionStorage.getItem('anomaly-big') === '1';
-        if (!bigDone && now() - startedAt > 45000 && chance(fast ? 0.12 : 0.08)) {
-            sessionStorage.setItem('anomaly-big', '1');
-            if (await runEffect(pick(['pagecells', 'pagedejavu']))) return true;
-        }
-        for (var tries = 0; tries < 6 && pool.length; tries++) {
+        var size = calm ? (Math.random() < 0.85 ? 1 : 2) : (Math.random() < 0.6 ? 1 : (Math.random() < 0.75 ? 2 : 3)), done = 0;
+        for (var tries = 0; tries < 8 && done < size && pool.length; tries++) {
             var e = weighted(pool);
             pool = pool.filter(function (p) { return p !== e; });
             if (await runEffect(e.name)) {
-                if (chance(0.35)) {
-                    await sleep(380);
-                    var next = weighted(pool.filter(function (p) { return p.ctx !== e.ctx; }));
-                    if (next) await runEffect(next.name);
-                }
-                return true;
+                done++;
+                if (done < size) await sleep(rand(150, 400));
             }
         }
-        return false;
+        return done > 0;
     }
 
     function schedule(ms) {
         clearTimeout(timer);
         if (disabled()) return;
-        if (ms === undefined) ms = forced ? 2500 : (fast ? rand(2500, 6000) : rand(5000, 12000));
+        if (ms === undefined) ms = forced ? 2500 : (fast ? rand(1500, 3500) : gap());
         timer = setTimeout(async function () {
             if (disabled()) return;
-            if (busy() || running) { schedule(rand(2500, 4500)); return; }
-            if (!forced && !fast && count >= 100) return;
+            if (busy() || running) { schedule(rand(600, 1200)); return; }
+            if (!forced && !fast && count >= 300) return;
             var ok = await fire();
             if (ok) count++;
             schedule();
@@ -1699,16 +2533,18 @@ document.addEventListener('DOMContentLoaded', () => {
         ['Headings', ['plates', 'halftone', 'burst']],
         ['Media', ['cells', 'screen', 'tiles', 'redraw', 'svgplates']],
         ['Tables', ['rowslip', 'numbers']],
-        ['Page', ['kirby', 'pagecells', 'pagedejavu', 'bullettime']]
+        ['Buttons', ['btnmelt', 'btnplates', 'btnglyph', 'btnsense']],
+        ['Page', ['rift', 'kirby', 'pagecells', 'pagedejavu', 'bullettime']]
     ];
     var NEEDS = {
         inlinecode: 'main :not(pre) > code', codeblock: '.code-block-wrapper', heading: HEADINGS,
-        img: 'main img', svg: 'main svg', table: 'main table tbody tr'
+        img: 'main img', svg: 'main svg', table: 'main table tbody tr', button: BUTTONS
     };
 
     function hasTarget(e) {
         if (e.ctx === 'canvas') return document.body.classList.contains('immersive-mode');
         if (e.ctx === 'page') return !!document.startViewTransition;
+        if (e.ctx === 'rift') return true;
         var sel = NEEDS[e.ctx];
         if (!sel) return true;
         return Array.prototype.some.call(document.querySelectorAll(sel), function (el) {
@@ -1798,7 +2634,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.addEventListener('mouseleave', function () { pointer.x = pointer.y = -1e4; });
         if (isLab) { buildPanel(); return; }
         if (reduced && !mode) return;
-        schedule(forced ? 1200 : (fast ? 1500 : rand(3000, 7000)));
+        schedule(forced ? 1200 : (fast ? 1500 : (calm ? rand(6000, 12000) : rand(1500, 3500))));
         if (loud) setTimeout(function () { runEffect('plates'); }, 600);
     }
 
