@@ -77,12 +77,6 @@
                   <p>I believe that if I cannot build something, I don't really understand it. That's why, if you know me IRL, you'll find me reversing things and writing my own implementations constantly.</p>
                   <p>See <a href="/posts/">posts</a> for my writing.</p>
                 </section>
-                <section id="news">
-                    <h2 class="section-title">News</h2>
-                    <div class="scrollable-news">
-                        {news_html}
-                    </div>
-                </section>
                 <p class="past-work-link"><a href="#" id="past-work-trigger">Papers &amp; experience</a></p>
                 <div id="past-work-modal" class="pw-modal">
                     <div class="pw-modal-backdrop"></div>

@@ -28,16 +28,6 @@
     content: "";
 }
 
-[data-theme="light"] .news-item {
-    border-bottom-color: rgba(20, 23, 26, 0.08);
-}
-
-[data-theme="light"] .scrollable-news {
-    background: transparent;
-    border-top-color: var(--border);
-    border-bottom-color: var(--border);
-}
-
 [data-theme="light"] .pw-modal-backdrop {
     background: rgba(224, 221, 213, 0.92);
 }

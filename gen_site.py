@@ -483,17 +483,6 @@ def collect_posts(src_dir):
     return posts
 
 
-def collect_news(src_file):
-    with open(src_file, "r", encoding="utf-8") as f:
-        news = json.load(f)
-    parsed_news = []
-    for date_str, n in news.items():
-        date_obj = datetime.datetime.strptime(date_str, "%Y-%m-%d")
-        parsed_news.append({"title": n, "date": date_str, "date_obj": date_obj})
-    parsed_news.sort(key=lambda p: p["date_obj"], reverse=True)
-    return parsed_news
-
-
 def load_template(template_dir, file_name):
     with open(os.path.join(template_dir, file_name), "r", encoding="utf-8") as f:
         return f.read()
@@ -832,19 +821,7 @@ def generate_post_html(template, post, authors, css_path, js_path, pl_js_path):
     )
 
 
-def generate_home_html(template, news, posts, authors, css_path, js_path, pl_js_path):
-    combined_news_posts = []
-    combined_news_posts.extend(news)
-    combined_news_posts.extend(posts[:5])
-    combined_news_posts.sort(key=lambda p: p["date_obj"], reverse=True)
-    news_html = '<ul class="news-list">'
-    for p in combined_news_posts:
-        if p.get("url") is not None:
-            news_html += f'<li class="news-item"><span class="news-date">{p["date"]}</span><span class="news-text"><a href="{p["url"]}">[Post] {p["title"]}</a></span></li>'
-        else:
-            news_html += f'<li class="news-item"><span class="news-date">{p["date"]}</span><span class="news-text">{p["title"]}</span></li>'
-    news_html += "</ul>"
-
+def generate_home_html(template, posts, authors, css_path, js_path, pl_js_path):
     pixvid_authors = render_author_list(
         [
             "Yanke Song", "Shuo Chen", "Chris Rockwell", "Guande He", "Nan Liu",
@@ -873,7 +850,6 @@ def generate_home_html(template, news, posts, authors, css_path, js_path, pl_js_
             css_path=css_path,
             js_path=js_path,
             pl_js_path=pl_js_path,
-            news_html=news_html,
             lcp_authors=lcp_authors,
             pixvid_authors=pixvid_authors,
             mpeg_authors=mpeg_authors,
@@ -970,7 +946,6 @@ def main():
     template_dir = "templates"
     src_blog_dir = "src/blog"
     assets_dir = "assets"
-    src_news_file = "src/news.json"
     src_authors_file = "src/authors.json"
     out_dir = "_site"
     assets_out_dir = os.path.join(out_dir, "assets")
@@ -995,7 +970,6 @@ def main():
     with open(os.path.join(out_dir, "posts.json"), "w", encoding="utf-8") as f:
         json.dump([{k: v for k, v in p.items() if k in post_info_keys} for p in posts], f, indent=2)
 
-    news = collect_news(src_news_file)
     with open(src_authors_file, "r", encoding="utf-8") as f:
         authors = json.load(f)
 
@@ -1047,7 +1021,7 @@ def main():
         )
 
     with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as f:
-        f.write(generate_home_html(home_template, news, posts, authors, css_path, js_path, pl_js_path))
+        f.write(generate_home_html(home_template, posts, authors, css_path, js_path, pl_js_path))
 
     with open(os.path.join(posts_out_dir, "index.html"), "w", encoding="utf-8") as f:
         f.write(generate_blog_html(blog_template, posts, css_path, js_path, pl_js_path))
@@ -1119,7 +1093,7 @@ def main():
 
     lab_out_dir = os.path.join(out_dir, "lab")
     os.makedirs(lab_out_dir, exist_ok=True)
-    lab_html = generate_home_html(home_template, news, posts, authors, css_path, js_path, pl_js_path)
+    lab_html = generate_home_html(home_template, posts, authors, css_path, js_path, pl_js_path)
     lab_html = lab_html.replace('<html lang="en">', '<html lang="en" data-anomaly-lab>', 1)
     lab_html = re.sub(r'\s*<link rel="canonical"[^>]*>', '', lab_html, count=1)
     lab_html = lab_html.replace("<head>", '<head>\n    <meta name="robots" content="noindex">', 1)

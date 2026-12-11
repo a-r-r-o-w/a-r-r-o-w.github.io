@@ -733,59 +733,6 @@ th {
     color: var(--text-muted);
 }
 
-.scrollable-news {
-    max-height: 250px;
-    overflow-y: auto;
-    padding: 0;
-    border-top: 1px solid var(--border);
-    border-bottom: 1px solid var(--border);
-    background: transparent;
-}
-.scrollable-news::-webkit-scrollbar {
-    width: 4px;
-}
-.scrollable-news::-webkit-scrollbar-track {
-    background: transparent;
-}
-.scrollable-news::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.12);
-    border-radius: 0;
-}
-.scrollable-news::-webkit-scrollbar-thumb:hover {
-    background: var(--accent);
-}
-.scrollable-news {
-    scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
-}
-
-.news-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-}
-.news-item {
-    display: flex;
-    align-items: baseline;
-    gap: 20px;
-    padding: 9px 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-    font-size: 0.92rem;
-    line-height: 1.5;
-}
-.news-item:last-child {
-    border-bottom: none;
-}
-.news-date {
-    flex-shrink: 0;
-    width: 88px;
-    text-align: left;
-    color: var(--text-muted);
-    font-family: var(--font-mono);
-    font-size: 0.78rem;
-    font-variant-numeric: tabular-nums;
-}
-
 .experience-grid {
     display: flex;
     flex-direction: column;
@@ -1885,13 +1832,6 @@ details:not(.post-toc-mobile) > .code-block-wrapper pre {
       gap: 2px;
   }
 
-  .news-item {
-      flex-direction: column;
-      gap: 2px;
-  }
-  .news-date {
-      width: auto;
-  }
 
   .code-block-wrapper {
       margin: 14px 0;
@@ -2277,7 +2217,6 @@ details:not(.post-toc-mobile) > .code-block-wrapper pre {
 }
 
 /* Minimalist sharp obsidian polish */
-.news-date,
 .post-date,
 .experience-date {
     font-family: var(--font-mono);
