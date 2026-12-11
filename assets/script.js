@@ -2478,8 +2478,9 @@ document.addEventListener('DOMContentLoaded', () => {
     function gap() {
         var u = 1;
         for (var i = 0; i < 4; i++) u *= Math.random();
-        if (calm) return Math.min(30000, Math.max(6000, -Math.log(u) * 3750));
-        return Math.min(9000, Math.max(2000, -Math.log(u) * 1000));
+        if (document.body.classList.contains('immersive-mode')) return Math.min(60000, Math.max(15000, -Math.log(u) * 7500));
+        if (calm) return Math.min(75000, Math.max(15000, -Math.log(u) * 8750));
+        return Math.min(25000, Math.max(6000, -Math.log(u) * 3000));
     }
 
     async function runEffect(name, scope) {
@@ -2500,7 +2501,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return e.weight > 0 && hasTarget(e) && (e.ctx !== 'page' || pageReady);
         });
         if (forced) return runEffect(forced);
-        var size = calm ? (Math.random() < 0.85 ? 1 : 2) : (Math.random() < 0.6 ? 1 : (Math.random() < 0.75 ? 2 : 3)), done = 0;
+        var size = document.body.classList.contains('immersive-mode') ? 1 : calm ? (Math.random() < 0.85 ? 1 : 2) : (Math.random() < 0.7 ? 1 : (Math.random() < 0.67 ? 2 : 3)), done = 0;
         for (var tries = 0; tries < 8 && done < size && pool.length; tries++) {
             var e = weighted(pool);
             pool = pool.filter(function (p) { return p !== e; });
@@ -2634,7 +2635,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.addEventListener('mouseleave', function () { pointer.x = pointer.y = -1e4; });
         if (isLab) { buildPanel(); return; }
         if (reduced && !mode) return;
-        schedule(forced ? 1200 : (fast ? 1500 : (calm ? rand(6000, 12000) : rand(1500, 3500))));
+        schedule(forced ? 1200 : (fast ? 1500 : (calm ? rand(12000, 25000) : rand(4000, 8000))));
         if (loud) setTimeout(function () { runEffect('plates'); }, 600);
     }
 
