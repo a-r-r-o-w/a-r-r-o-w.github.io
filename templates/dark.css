@@ -2484,3 +2484,7 @@ footer {
     color: var(--text-muted);
 }
 
+
+::selection {
+    background: rgba(116, 185, 255, 0.24);
+}

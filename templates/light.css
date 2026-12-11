@@ -278,3 +278,6 @@
     background: rgba(20, 23, 26, 0.04);
 }
 
+[data-theme="light"] ::selection {
+    background: rgba(24, 98, 107, 0.18);
+}
