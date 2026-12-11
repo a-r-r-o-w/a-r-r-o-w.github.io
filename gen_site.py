@@ -659,6 +659,114 @@ def add_arxiv_previews(page_html):
     return pattern.sub(repl, page_html)
 
 
+GITHUB_CACHE_DIR = os.path.join(".cache", "github")
+GITHUB_LANG_COLORS = {"Python": "#3572A5", "C++": "#f34b7d", "Cuda": "#3A4E3A", "Jupyter Notebook": "#DA5B0B"}
+
+
+def github_api(path, raw=False):
+    headers = {"User-Agent": "personal-site-build"}
+    if raw:
+        headers["Accept"] = "application/vnd.github.raw"
+    req = urllib.request.Request(f"https://api.github.com/repos/{path}", headers=headers)
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        data = resp.read().decode("utf-8")
+    return data if raw else json.loads(data)
+
+
+def fetch_github_meta(repo):
+    cache_path = os.path.join(GITHUB_CACHE_DIR, repo.replace("/", "__") + ".json")
+    if os.path.exists(cache_path):
+        with open(cache_path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    try:
+        info = github_api(repo)
+        files = github_api(f"{repo}/contents")
+        readme = github_api(f"{repo}/readme", raw=True)
+    except Exception as e:
+        print(f"warning: GitHub preview for {repo} skipped ({e})")
+        return None
+    about = info.get("description") or ""
+    if not about:
+        for block in re.split(r"\n\s*\n", readme):
+            block = block.strip()
+            if block and not block.startswith(("#", "[", "|", "```", "!", "<")):
+                about = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", re.sub(r"\s+", " ", block)).replace("`", "")
+                break
+    meta = {
+        "repo": info["full_name"],
+        "about": about,
+        "homepage": info.get("homepage") or "",
+        "stars": info.get("stargazers_count", 0),
+        "forks": info.get("forks_count", 0),
+        "language": info.get("language") or "",
+        "license": (info.get("license") or {}).get("name", ""),
+        "branch": info.get("default_branch", "main"),
+        "files": sorted(([f["name"], f["type"]] for f in files), key=lambda f: (f[1] != "dir", f[0].lower())),
+    }
+    os.makedirs(GITHUB_CACHE_DIR, exist_ok=True)
+    with open(cache_path, "w", encoding="utf-8") as f:
+        json.dump(meta, f, indent=2)
+    return meta
+
+
+def render_github_preview(meta):
+    e = html.escape
+    owner, name = meta["repo"].split("/", 1)
+    folder = '<svg viewBox="0 0 16 16" width="26" height="26"><path fill="#54aeff" d="M1.75 1A1.75 1.75 0 0 0 0 2.75v10.5C0 14.22.78 15 1.75 15h12.5A1.75 1.75 0 0 0 16 13.25v-8.5A1.75 1.75 0 0 0 14.25 3H7.5a.25.25 0 0 1-.2-.1l-.9-1.2C6.07 1.26 5.55 1 5 1H1.75Z"/></svg>'
+    file = '<svg viewBox="0 0 16 16" width="26" height="26"><path fill="#59636e" d="M2 1.75C2 .784 2.784 0 3.75 0h6.586c.464 0 .909.184 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v9.586A1.75 1.75 0 0 1 13.25 16h-9.5A1.75 1.75 0 0 1 2 14.25Zm1.75-.25a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h9.5a.25.25 0 0 0 .25-.25V6h-2.75A1.75 1.75 0 0 1 9 4.25V1.5Zm6.75.062V4.25c0 .138.112.25.25.25h2.688l-.011-.013-2.914-2.914-.013-.011Z"/></svg>'
+    rows = "".join(f'<div class="row">{folder if t == "dir" else file}<span>{e(n)}</span></div>' for n, t in meta["files"])
+    lang = meta["language"]
+    side = f'<p class="about">{e(meta["about"])}</p>'
+    if meta["homepage"]:
+        side += f'<p class="home">&#128279; {e(re.sub(r"^https?://", "", meta["homepage"]).rstrip("/"))}</p>'
+    side += '<div class="facts">'
+    if meta["license"]:
+        side += f'<div>&#9878; {e(meta["license"])}</div>'
+    side += f'<div>&#9734; <b>{meta["stars"]}</b> stars</div><div>&#9095; <b>{meta["forks"]}</b> forks</div></div>'
+    if lang:
+        side += f'<h3>Languages</h3><div class="lang"><i style="background:{GITHUB_LANG_COLORS.get(lang, "#8b949e")}"></i>{e(lang)}</div>'
+    return f"""<!doctype html><html><head><meta charset="utf-8"><style>
+body{{margin:0;background:#fff;color:#1f2328;font:22px/1.5 -apple-system,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif}}
+.top{{background:#f6f8fa;border-bottom:1px solid #d1d9e0;padding:24px 40px 0}}
+.title{{display:flex;align-items:center;gap:14px;font-size:30px}}
+.title .o{{color:#0969da}} .title b{{color:#0969da}}
+.pub{{font-size:18px;border:1px solid #d1d9e0;border-radius:999px;padding:2px 14px;color:#59636e;margin-left:8px}}
+.acts{{margin-left:auto;display:flex;gap:12px}}
+.acts span{{font-size:19px;border:1px solid #d1d9e0;background:#fff;border-radius:8px;padding:6px 16px}}
+.tabs{{display:flex;gap:34px;margin-top:22px;font-size:21px}}
+.tabs span{{padding:0 4px 14px}} .tabs .on{{border-bottom:4px solid #fd8c73;font-weight:600}}
+.wrap{{display:flex;gap:40px;padding:28px 40px}}
+.main{{flex:1;min-width:0}}
+.br{{display:inline-block;font-size:20px;border:1px solid #d1d9e0;background:#f6f8fa;border-radius:8px;padding:6px 16px;margin-bottom:18px}}
+.files{{border:1px solid #d1d9e0;border-radius:10px;overflow:hidden}}
+.row{{display:flex;align-items:center;gap:16px;padding:10px 22px;border-top:1px solid #d1d9e0;font-size:21px}}
+.row:first-child{{border-top:0}}
+.side{{width:330px}} .side h2{{font-size:24px;margin:0 0 12px}} .side h3{{font-size:22px;margin:22px 0 10px}}
+.about{{margin:0 0 14px;font-size:21px}} .home{{color:#0969da;font-weight:600;margin:0 0 14px;word-break:break-all}}
+.facts div{{color:#59636e;margin:6px 0}} .facts b{{color:#1f2328}}
+.lang i{{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:10px}}
+</style></head><body>
+<div class="top"><div class="title"><span class="o">{e(owner)}</span>/<b>{e(name)}</b><span class="pub">Public</span>
+<div class="acts"><span>&#9734; Star {meta["stars"]}</span><span>&#9095; Fork {meta["forks"]}</span></div></div>
+<div class="tabs"><span class="on">&lt;&gt; Code</span><span>Issues</span><span>Pull requests</span><span>Actions</span></div></div>
+<div class="wrap"><div class="main"><span class="br">&#9095; {e(meta["branch"])}</span><div class="files">{rows}</div></div>
+<div class="side"><h2>About</h2>{side}</div></div>
+</body></html>"""
+
+
+def add_github_previews(page_html):
+    pattern = re.compile(r'(<a href="https://github\.com/([\w.-]+/[\w.-]+)") class="link-preview"')
+
+    def repl(m):
+        meta = fetch_github_meta(m.group(2))
+        if meta is None:
+            return m.group(0)
+        doc = render_github_preview(meta)
+        return f'{m.group(1)} class="link-preview" data-srcdoc="{html.escape(doc, quote=True)}"'
+
+    return pattern.sub(repl, page_html)
+
+
 def render_author_list(names, authors):
     return ", ".join(render_author_link(n, authors) for n in names)
 
@@ -760,7 +868,7 @@ def generate_home_html(template, news, posts, authors, css_path, js_path, pl_js_
         authors,
     )
 
-    return add_arxiv_previews(
+    return add_github_previews(add_arxiv_previews(
         template.format(
             css_path=css_path,
             js_path=js_path,
@@ -771,7 +879,7 @@ def generate_home_html(template, news, posts, authors, css_path, js_path, pl_js_
             mpeg_authors=mpeg_authors,
             social_links_html=SOCIAL_LINKS_HTML,
         )
-    )
+    ))
 
 
 def generate_blog_html(template, posts, css_path, js_path, pl_js_path):
